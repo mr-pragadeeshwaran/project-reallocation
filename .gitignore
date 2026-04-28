@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+.Python
+*.xlsx
+*.xls
+output/
+.env
+*.log
