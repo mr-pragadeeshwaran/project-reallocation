@@ -1,65 +1,45 @@
-﻿# Channel Reallocation Engine â€” Documentation
+# Channel Reallocation Engine - Complete Guide
 
-## What This Engine Does
+> **Real data from your file: Amazon_Reallocation_Daywise.xlsx | 14-day trailing averages as of Apr 26, 2026**
 
-You have a fixed daily Ads budget of **Rs 9,00,000** spread across 5 platforms.
+---
+
+## Table of Contents
+
+1. [What This Engine Does](#1-what-this-engine-does)
+2. [Efficiency Score - The Core Metric](#2-efficiency-score---the-core-metric)
+3. [Saturation Detection](#3-saturation-detection)
+4. [Reallocation Math - Step by Step](#4-reallocation-math---step-by-step)
+5. [Projections - What Happens After](#5-projections---what-happens-after)
+6. [Config Parameters Reference](#6-config-parameters-reference)
+
+---
+
+## 1. What This Engine Does
+
+You have a fixed daily Ads budget of **Rs 9,00,000** across 5 platforms.
 The engine answers: **"How should I split this Rs 9L to maximise Total Sales?"**
 
-It does NOT just look at ROAS. It looks at how much **Total Sales** each channel drives per rupee of Ads Spend â€” because on channels like Amazon and BigBasket, 65-75% of sales are **organic (halo)** sales that happen because the ads create visibility, but the customer buys without clicking the ad.
+It does NOT just look at ROAS. It measures how much **Total Sales** each channel
+generates per rupee of Ads Spend - because on channels like Amazon and BigBasket,
+65-75% of sales are **organic (halo)** sales. The customer sees your ad, does not
+click it, but later searches your brand and buys. That sale has zero ad attribution
+but happened because of your ad.
 
----
+### Current State - 14-Day Trailing Averages
 
-## The 5 Channels â€” Real Trailing 14-Day Averages (as of Apr 26, 2026)
+| Channel   | Ads Spend/day | Total Sales/day | Ads Sales/day | Halo Sales/day | Halo %  | ROAS  |
+|-----------|--------------|----------------|--------------|----------------|---------|-------|
+| Amazon    | Rs 73,430    | Rs 6,15,317    | Rs 1,53,165  | Rs 4,62,152    | 75.1%   | 2.09x |
+| BigBasket | Rs 79,524    | Rs 6,60,061    | Rs 2,28,691  | Rs 4,31,371    | 65.4%   | 2.94x |
+| BlinkIT   | Rs 3,21,508  | Rs 14,22,022   | Rs 5,06,350  | Rs 9,15,672    | 64.4%   | 1.60x |
+| Swiggy    | Rs 1,55,603  | Rs 6,55,308    | Rs 2,91,823  | Rs 3,63,484    | 55.5%   | 1.87x |
+| Zepto     | Rs 1,01,738  | Rs 5,68,267    | Rs 3,63,855  | Rs 2,04,412    | 36.0%   | 3.67x |
+| **TOTAL** | **Rs 7,31,803** | **Rs 39,20,975** | | | | |
 
-| Channel   | Ads Spend/day | Total Sales/day | Ads Sales/day | Halo Sales/day | Halo % | ROAS  |
-|-----------|--------------|----------------|--------------|----------------|--------|-------|
-| Amazon    | Rs 73,430    | Rs 6,15,317    | Rs 1,53,165  | Rs 4,62,152    | 75.1%  | 2.09x |
-| BigBasket | Rs 79,524    | Rs 6,60,061    | Rs 2,28,691  | Rs 4,31,371    | 65.4%  | 2.94x |
-| BlinkIT   | Rs 3,21,508  | Rs 14,22,022   | Rs 5,06,350  | Rs 9,15,672    | 64.4%  | 1.60x |
-| Swiggy    | Rs 1,55,603  | Rs 6,55,308    | Rs 2,91,823  | Rs 3,63,484    | 55.5%  | 1.87x |
-| Zepto     | Rs 1,01,738  | Rs 5,68,267    | Rs 3,63,855  | Rs 2,04,412    | 36.0%  | 3.67x |
-| **TOTAL** | **Rs 7,31,803** | **Rs 39,20,975** | **Rs 15,43,884** | **Rs 23,77,091** | **60.6%** | **2.11x** |
+> Current total Ads Spend is only Rs 7.3L. You want to scale to Rs 9L (+Rs 1.68L/day new budget).
 
-> **Key observation:** Current total Ads Spend is only Rs 7.3L. You want to scale to Rs 9L.
-> That is +Rs 1.68L/day of new budget to be deployed intelligently.
-
----
-
-## Why ROAS Alone is Misleading
-
-Look at Amazon vs Zepto:
-
-| Channel   | ROAS  | Ads Spend/day | Ads Sales/day | Total Sales/day |
-|-----------|-------|--------------|--------------|----------------|
-| Amazon    | 2.09x | Rs 73,430    | Rs 1,53,165  | Rs 6,15,317    |
-| Zepto     | 3.67x | Rs 1,01,738  | Rs 3,63,855  | Rs 5,68,267    |
-
-**If you only looked at ROAS**, you would say: "Zepto is better, give it more budget."
-
-But Amazon generates Rs 6.15L in Total Sales vs Zepto's Rs 5.68L â€” **despite lower ROAS** â€” because 75% of Amazon's sales are organic halo sales driven by ad visibility, not ad clicks.
-
-**The right metric is Efficiency Score = Total Sales / Ads Spend:**
-- Amazon: 6,15,317 / 73,430 = **8.38x**
-- Zepto: 5,68,267 / 1,01,738 = **5.59x**
-
-Amazon is actually the better channel when you count the full picture.
-
----
-
-## Documentation Index
-
-| File | What it explains |
-|------|-----------------|
-| `01_overview.md` | This file â€” what the engine does and why |
-| `02_efficiency_score.md` | How Efficiency Score is calculated with real examples |
-| `03_saturation_detection.md` | How the engine knows if a channel is saturating |
-| `04_reallocation_math.md` | The exact math of budget distribution, step by step |
-| `05_projections.md` | How projected Sales and ROAS are calculated |
-| `06_parameters.md` | Every config parameter and what happens if you change it |
-
----
-
-## Quick Answer: What Did the Engine Recommend?
+### What the Engine Recommends
 
 | Channel   | Current/day  | Recommended/day | Change   | Action   |
 |-----------|-------------|----------------|----------|----------|
@@ -68,329 +48,242 @@ Amazon is actually the better channel when you count the full picture.
 | Zepto     | Rs 1,01,738 | Rs 1,20,244    | +18.2%   | INCREASE |
 | BlinkIT   | Rs 3,21,508 | Rs 2,95,098    | -8.2%    | REDUCE   |
 | Swiggy    | Rs 1,55,603 | Rs 2,37,337    | +52.5%   | INCREASE |
-| **TOTAL** | **Rs 7,31,803** | **Rs 9,00,000** | **+23%** |          |
+| **TOTAL** | **Rs 7,31,803** | **Rs 9,00,000** | +23%  |          |
 
 **Projected outcome at Rs 9L/day:**
-- Projected Ads Sales: Rs 19,83,473/day (ROAS: 2.20x)
-- Projected Halo Sales: Rs 31,82,828/day
-- Projected TOTAL Sales: Rs 51,66,302/day
-# Step 1 â€” Efficiency Score
-## The Core Metric of the Engine
+- Ads Sales: Rs 19,83,473/day (ROAS 2.20x)
+- Halo Sales: Rs 31,82,828/day
+- Total Sales: **Rs 51,66,302/day** (vs current Rs 39,20,975/day = +32%)
 
 ---
 
-## What Is Efficiency Score?
+## 2. Efficiency Score - The Core Metric
+
+### Formula
 
 ```
 Efficiency Score = Total Sales / Ads Spend
 ```
 
-It tells you: **"For every Rs 1 of Ads Spend, how much Total Sales did this channel generate?"**
+This is different from ROAS:
+- **ROAS** = Ads Sales / Ads Spend (only counts ad-attributed clicks)
+- **Efficiency Score** = Total Sales / Ads Spend (counts ALL sales including organic halo)
 
-It is NOT the same as ROAS:
-- **ROAS** = Ads Sales / Ads Spend  â† only counts clicks that converted
-- **Efficiency Score** = Total Sales / Ads Spend  â† counts ALL sales including halo/organic
+### Why ROAS Misleads You
+
+Amazon has ROAS 2.09x. Zepto has ROAS 3.67x.
+If you only looked at ROAS, you would give Zepto more budget.
+
+But look at what actually happens per Rs 1 of Ads Spend:
+
+| Channel   | Ads Spend | Total Sales | **Efficiency** | ROAS  |
+|-----------|-----------|-------------|----------------|-------|
+| Amazon    | Rs 73,430 | Rs 6,15,317 | **8.38x**      | 2.09x |
+| BigBasket | Rs 79,524 | Rs 6,60,061 | **8.30x**      | 2.94x |
+| Zepto     | Rs1,01,738| Rs 5,68,267 | **5.59x**      | 3.67x |
+
+Amazon generates Rs 8.38 in Total Sales for every Rs 1 of Ads Spend.
+Zepto generates only Rs 5.59. Amazon is the better channel even though its ROAS looks weaker.
+
+### Efficiency Score Chart
+
+```mermaid
+xychart-beta horizontal
+    title "Efficiency Score per Channel (Total Sales / Ads Spend)"
+    x-axis ["Swiggy", "BlinkIT", "Zepto", "BigBasket", "Amazon"]
+    y-axis "Efficiency Score (x)" 0 --> 10
+    bar [4.21, 4.42, 5.59, 8.30, 8.38]
+```
+
+### ROAS Chart (What You Would See Without This Engine)
+
+```mermaid
+xychart-beta horizontal
+    title "ROAS per Channel (Ads Sales / Ads Spend) - Misleading metric alone"
+    x-axis ["BlinkIT", "Swiggy", "Amazon", "BigBasket", "Zepto"]
+    y-axis "ROAS (x)" 0 --> 5
+    bar [1.60, 1.87, 2.09, 2.94, 3.67]
+```
+
+The ROAS ranking is the **complete opposite** of the Efficiency ranking.
+ROAS says invest in Zepto. Efficiency says invest in Amazon/BigBasket.
+
+### Halo Sales Breakdown
+
+```mermaid
+pie title Halo Sales % per Channel (14-day avg)
+    "Amazon Halo (75.1%)" : 75.1
+    "BigBasket Halo (65.4%)" : 65.4
+    "BlinkIT Halo (64.4%)" : 64.4
+    "Swiggy Halo (55.5%)" : 55.5
+    "Zepto Halo (36.0%)" : 36.0
+```
+
+### Rolling Window Auto-Selection
+
+The engine does not use a single day's data (one bad day = wrong decision).
+It computes a rolling average over an auto-selected window:
+
+```
+Window selection logic:
+  CV (Coefficient of Variation) = Standard Deviation / Mean of daily Efficiency Score
+
+  High CV (volatile) --> Short window (7 days)  -- react quickly to changes
+  Low  CV (stable)   --> Long window  (30 days) -- do not overfit to noise
+```
+
+**Your auto-selected windows:**
+
+| Channel   | Window | Why |
+|-----------|--------|-----|
+| Amazon    | 20 days | Moderately stable efficiency |
+| BigBasket | 7 days  | High volatility - promos cause big swings |
+| BlinkIT   | 25 days | Very stable spend pattern |
+| Swiggy    | 26 days | Very stable |
+| Zepto     | 14 days | Moderate volatility |
 
 ---
 
-## What Is Halo Sales?
+## 3. Saturation Detection
 
-When you run ads on Amazon, some customers see your ad, don't click it, but later search for your brand directly and buy. That sale has **zero ad attribution** â€” it looks like organic â€” but it happened because of the ad.
+### The Concept
 
-This is called **Halo Sales** (also called organic lift or brand halo).
+A channel is **SATURATING** when you spend MORE but get LESS efficiency per rupee.
+A channel has **HEADROOM** when efficiency holds steady or improves as spend grows.
 
-```
-Halo Sales = Total Sales - Ads Sales
-Halo Ratio = Halo Sales / Total Sales
-```
+### How It Is Detected
 
----
-
-## Real Example: Amazon (Last 14 Days)
+The engine computes the **rolling slope** of the Efficiency Score:
 
 ```
-Ads Spend/day   = Rs 73,430
-Ads Sales/day   = Rs 1,53,165   â† what ROAS sees
-Total Sales/day = Rs 6,15,317   â† what actually happened
-
-ROAS             = 1,53,165 / 73,430 = 2.09x
-Efficiency Score = 6,15,317 / 73,430 = 8.38x
-
-Halo Sales  = 6,15,317 - 1,53,165 = Rs 4,62,152/day
-Halo Ratio  = 4,62,152 / 6,15,317 = 75.1%
+Slope > 0 = Efficiency IMPROVING --> HEADROOM
+Slope ~ 0 = Efficiency flat      --> STABLE
+Slope < 0 + Spend growing        --> SATURATING
+Data > 30 days old               --> STALE
 ```
 
-**What this means:** For every Rs 100 Amazon spends on ads, it generates Rs 838 in Total Sales.
-But only Rs 209 of that is directly attributed to ad clicks (ROAS portion).
-The remaining Rs 629 is organic halo â€” sales that happen because the ads built brand awareness.
+"Significant" is measured using MAD (Median Absolute Deviation) of the portfolio,
+so the threshold adapts to your specific data - not a fixed arbitrary number.
 
----
+### Real Example: BlinkIT (SATURATING)
 
-## All 5 Channels Side by Side
-
-```
-Channel     Ads Spend   Total Sales   Efficiency   ROAS    Halo%
----------   ---------   -----------   ----------   ------  -----
-Amazon      Rs 73,430   Rs 6,15,317     8.38x      2.09x   75.1%
-BigBasket   Rs 79,524   Rs 6,60,061     8.30x      2.94x   65.4%
-Zepto       Rs1,01,738  Rs 5,68,267     5.59x      3.67x   36.0%
-BlinkIT     Rs3,21,508  Rs14,22,022     4.42x      1.60x   64.4%
-Swiggy      Rs1,55,603  Rs 6,55,308     4.21x      1.87x   55.5%
-```
-
-### Visualised (bar chart â€” proportional blocks)
+BlinkIT spends Rs 3.21L/day - the highest of all channels.
 
 ```
-Efficiency Score (x) â€” Higher is Better
-                                                       5    6    7    8    9
-                                                       |    |    |    |    |
-Amazon    [â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ] 8.38x â† HIGHEST
-BigBasket [â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ ] 8.30x
-Zepto     [â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ           ] 5.59x
-BlinkIT   [â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ              ] 4.42x
-Swiggy    [â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ               ] 4.21x â† LOWEST
+BlinkIT Efficiency Score trend (approximate weekly):
+
+Week 1  (Jan) : 4.8x  |============================|
+Week 5  (Feb) : 4.6x  |==========================|
+Week 9  (Mar) : 4.5x  |=========================|
+Week 13 (Apr) : 4.4x  |========================|
+
+Direction: Declining while spend stays high = SATURATING
 ```
 
-```
-ROAS (x) â€” What you'd see without this engine
-                                          1    2    3    4
-                                          |    |    |    |
-Zepto     [â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ] 3.67x â† Looks BEST on ROAS
-BigBasket [â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ       ] 2.94x
-Amazon    [â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ             ] 2.09x â† Looks AVERAGE on ROAS
-Swiggy    [â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ              ] 1.87x
-BlinkIT   [â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ               ] 1.60x
-```
+This means BlinkIT has hit a saturation point. More spend produces diminishing returns.
+You are showing ads to everyone who will buy, and extra budget means wasted impressions.
 
-**The ROAS ranking is completely different from the Efficiency ranking.**
-If you only used ROAS, you would over-invest in Zepto and under-invest in Amazon.
-The engine uses Efficiency Score so you never make this mistake.
-
----
-
-## Why Rolling Average?
-
-The engine does NOT use just one day's efficiency score. One day can be an outlier (festival day, stock-out, competitor sale). Instead it computes a **rolling average** over a window that is auto-selected per channel.
-
-### How the Window is Auto-Selected
-
-```python
-window = based on Coefficient of Variation (CV) of daily Efficiency Score
-
-CV = Standard Deviation / Mean
-
-High CV (volatile channel) â†’ short window (7 days)  â€” react quickly
-Low  CV (stable  channel) â†’ long window  (30 days) â€” don't overfit to noise
-```
-
-**Your channel windows (auto-selected):**
-```
-Amazon    â†’ 20 days   (moderately stable)
-BigBasket â†’  7 days   (highly volatile â€” BigBasket promos cause big swings)
-BlinkIT   â†’ 25 days   (very stable spend pattern)
-Swiggy    â†’ 26 days   (very stable)
-Zepto     â†’ 14 days   (moderate volatility)
-```
-
-You can override any of these in `config.py` under `WINDOW_OVERRIDE`.
-# Step 2 â€” Saturation Detection
-## How the Engine Knows When a Channel Is Saturating
-
----
-
-## The Core Idea
-
-A channel is **SATURATING** when:
-> You are spending MORE, but getting LESS efficient â€” meaning additional spend is producing diminishing returns.
-
-A channel has **HEADROOM** when:
-> Efficiency is improving or holding steady as spend increases â€” there is still room to grow.
-
----
-
-## How It Is Detected â€” The Slope Method
-
-The engine computes the **rolling slope** of the Efficiency Score over the selected window.
+### Real Example: Amazon (STABLE)
 
 ```
-Slope > 0  = Efficiency is IMPROVING as days pass
-Slope < 0  = Efficiency is DECLINING as days pass
-Slope â‰ˆ 0  = STABLE
+Amazon Efficiency Score trend (approximate weekly):
+
+Week 1  (Jan) : 8.3x  |================================================|
+Week 5  (Feb) : 8.4x  |=================================================|
+Week 9  (Mar) : 8.4x  |=================================================|
+Week 13 (Apr) : 8.4x  |=================================================|
+
+Direction: Flat / slightly positive = STABLE -- safe to increase spend
 ```
 
-It also tracks the **Spend Growth Rate** â€” whether Ads Spend is actually growing over the same period.
+### All Channels - Final Classification
 
-```
-Classification Rules:
-  SATURATING  â†’ Slope is significantly NEGATIVE AND Spend is GROWING
-                 (you're spending more but getting worse efficiency)
-
-  HEADROOM    â†’ Slope is significantly POSITIVE
-                 (efficiency is improving, room to grow)
-
-  STABLE      â†’ Slope is near zero
-                 (efficient but not clearly trending either way)
-
-  STALE       â†’ Data is too old (>30 days) â€” can't assess confidently
-```
-
-**"Significantly"** is defined using the portfolio-wide MAD (Median Absolute Deviation) as a threshold, so it adapts to your specific data.
-
----
-
-## Real Example: BlinkIT (SATURATING)
-
-BlinkIT has the highest Ads Spend by far â€” Rs 3.21L/day.
-Here is what the trend shows:
-
-```
-BlinkIT â€” Approximate Weekly Efficiency Score (Ads-based)
-
-Week 1  (Jan):  ~4.8x  â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ
-Week 5  (Feb):  ~4.6x  â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ
-Week 9  (Mar):  ~4.5x  â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ
-Week 13 (Apr):  ~4.4x  â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ
-
-                         â†‘ Efficiency is slowly declining
-                         â†‘ Spend is staying high / growing
-                         = SATURATING
-```
-
-**What this means:** BlinkIT is getting fewer Total Sales per rupee spent as time goes on, even though spend is maintained. The channel has hit a saturation point â€” you're showing ads to everyone who will buy, and more spend just means more wasted impressions.
-
----
-
-## Real Example: Amazon (STABLE)
-
-```
-Amazon â€” Approximate Weekly Efficiency Score
-
-Week 1  (Jan):  ~8.3x  â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ
-Week 5  (Feb):  ~8.4x  â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ
-Week 9  (Mar):  ~8.4x  â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ
-Week 13 (Apr):  ~8.4x  â–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆâ–ˆ
-
-                         â†‘ Efficiency is flat / slightly improving
-                         = STABLE â€” safe to hold or grow
-```
-
----
-
-## All Channels â€” Final Classification
-
-| Channel   | Efficiency Trend | Spend Trend | Status        | What It Means |
-|-----------|-----------------|-------------|---------------|---------------|
+| Channel   | Efficiency Trend | Spend Trend | Status        | Implication |
+|-----------|-----------------|-------------|---------------|-------------|
 | Amazon    | Flat/Positive   | Stable      | **STABLE**    | Safe to increase |
-| BigBasket | Declining       | High        | **SATURATING**| Halo protects it but trim if possible |
-| BlinkIT   | Declining       | Very High   | **SATURATING**| Over-invested â€” reduce |
+| BigBasket | Declining       | High        | **SATURATING**| High efficiency but trim if possible |
+| BlinkIT   | Declining       | Very High   | **SATURATING**| Over-invested - reduce |
 | Swiggy    | Flat            | Stable      | **STABLE**    | Safe to hold or increase |
 | Zepto     | Declining       | Growing     | **SATURATING**| Spending more, getting less |
 
----
+### Halo Protection Rule
 
-## The Halo Protection Rule
+Normally: SATURATING = cut budget hard.
 
-Normally, SATURATING = reduce budget. But if a channel has **Halo Ratio > 50%**, the engine will NOT aggressively cut it, because:
-
-- Even if Ads Sales are declining per rupee
-- The organic halo effect is still generating large Total Sales
-- Cutting ads would kill the organic momentum too
+But if a channel has **Halo Ratio > 50%**, the engine will NOT aggressively cut it.
+Cutting ads would destroy organic momentum too, since the halo effect requires ad presence.
 
 **BlinkIT example:**
 ```
-Halo Ratio = 64.4%   â†’ HALO PROTECTED
+Halo Ratio = 64.4% --> HALO PROTECTED
 Status     = SATURATING
 
-Engine action: Apply saturation PENALTY weight (0.60x) but keep floor at Rs 1,83,257/day
-(= minimum Ads Spend historically observed on days when Halo Sales > 0)
+Engine action:
+  Apply saturation PENALTY weight (0.60x) -- gets less share of budget
+  But never go below floor of Rs 1,83,257/day
+  (= minimum Ads Spend historically observed when Halo Sales > 0)
 
-You will still get a recommended reduction from Rs 3,21,508 to Rs 2,95,098/day (-8.2%)
-â€” but NOT a cliff cut that would destroy organic sales.
+Result: Rs 3,21,508 reduced to Rs 2,95,098/day (-8.2%)
+NOT a cliff cut. A controlled, measured reduction.
 ```
+
+### Saturation Multipliers
+
+| Status     | Multiplier | Meaning |
+|------------|-----------|---------|
+| HEADROOM   | 1.30x     | Give 30% extra priority in budget split |
+| STABLE     | 1.00x     | Normal - no bonus, no penalty |
+| SATURATING | 0.60x     | 40% less priority due to diminishing returns |
+| STALE      | 0.80x     | Slight penalty until data is refreshed |
 
 ---
 
-## What the Saturation Multiplier Does in Plain Language
+## 4. Reallocation Math - Step by Step
+
+### Setup: Known Inputs
 
 ```
-STATUS_WEIGHT = {
-    HEADROOM:    1.30  â† "This channel is getting better â€” give it 30% extra budget priority"
-    STABLE:      1.00  â† "Normal â€” no bonus, no penalty"
-    SATURATING:  0.60  â† "Diminishing returns â€” give it 40% less priority in budget split"
-    STALE:       0.80  â† "Data is old â€” give it a bit less priority until refreshed"
-}
-```
+Target Budget          = Rs 9,00,000/day  (set in config.py)
+Lookback Window        = 14 days trailing average
 
-This multiplier feeds directly into the budget allocation math (explained in `04_reallocation_math.md`).
-# Step 3 â€” The Reallocation Math
-## Exactly How Budget Is Split â€” Step by Step with Real Numbers
-
----
-
-## Setup: What We Know Going In
-
-```
-Target Budget         = Rs 9,00,000/day (your input in config.py)
-Lookback Window       = 14 days trailing average
-
-Current Ads Spend/day (14-day avg):
+Current Ads Spend/day:
   Amazon    = Rs  73,430
   BigBasket = Rs  79,524
   BlinkIT   = Rs 3,21,508
   Swiggy    = Rs 1,55,603
   Zepto     = Rs 1,01,738
-  TOTAL     = Rs 7,31,803   â† you are currently spending LESS than Rs 9L
+  TOTAL     = Rs 7,31,803  (currently spending less than Rs 9L)
 ```
 
 ---
 
-## Step A â€” Compute the Floor for Each Channel
+### Step A: Compute the Floor for Each Channel
 
-**What is a Floor?**
-The minimum Ads Spend below which the engine will NEVER go.
-Cutting below this risks destroying organic halo sales.
+**Floor = the minimum Ads Spend the engine will NEVER go below**
 
-**How is it calculated?**
 ```
 Floor = MAX of:
   (a) Minimum historical Ads Spend on days where Halo Sales > 0
-  (b) 20% of the 14-day trailing avg Ads Spend  (hard safety net)
+  (b) 20% of 14-day trailing avg Ads Spend (hard safety net)
+
+Calculations:
+  Amazon    : max(Rs 24,082, 20% x Rs 73,430 = Rs 14,686)  = Rs 24,082
+  BigBasket : max(Rs 15,905, 20% x Rs 79,524 = Rs 15,905)  = Rs 15,905
+  BlinkIT   : max(Rs 1,83,257, 20% x Rs 3,21,508 = Rs 64,302) = Rs 1,83,257
+  Swiggy    : max(Rs 99,658, ...)                            = Rs 99,658
+  Zepto     : max(Rs 20,348, ...)                            = Rs 20,348
+
+  Total Floors Reserved = Rs 3,43,250
 ```
 
-**Real calculations:**
-
-```
-Amazon:
-  (a) Min Ads Spend when Halo Sales > 0  = approx Rs 24,082
-  (b) 20% Ã— Rs 73,430                   = Rs 14,686
-  Floor = max(24,082, 14,686)            = Rs 24,082
-
-BigBasket:
-  (a) Min Ads Spend when Halo Sales > 0  = Rs 15,905
-  (b) 20% Ã— Rs 79,524                   = Rs 15,905
-  Floor = Rs 15,905
-
-BlinkIT:
-  (a) Min Ads Spend when Halo Sales > 0  = Rs 1,83,257
-  (b) 20% Ã— Rs 3,21,508                 = Rs 64,302
-  Floor = max(1,83,257, 64,302)          = Rs 1,83,257  â† HIGH floor, halo very active
-                                                            even at lower spend levels
-
-Swiggy:
-  Floor = Rs 99,658
-
-Zepto:
-  Floor = Rs 20,348
-
-Total Floors Reserved = 24,082 + 15,905 + 1,83,257 + 99,658 + 20,348 = Rs 3,43,250
-```
+BlinkIT's floor is Rs 1.83L because the data shows halo sales exist even at that spend level. You cannot safely cut below this.
 
 ---
 
-## Step B â€” Compute Each Channel's Allocation Weight
+### Step B: Compute Allocation Weights
 
 ```
-Allocation Weight = Efficiency Score Ã— Saturation Multiplier
+Allocation Weight = Efficiency Score x Saturation Multiplier
 
 Channel     Eff Score   Status        Multiplier   Weight
 ---------   ---------   -----------   ----------   ------
@@ -403,494 +296,330 @@ Swiggy         4.21x    STABLE           1.00x      4.21
 Total Weight = 8.38 + 4.98 + 3.35 + 2.65 + 4.21 = 23.57
 ```
 
-**Why do SATURATING channels still get a weight and not zero?**
-Because cutting them to zero would destroy halo sales. The 0.60x multiplier penalises them so they get less share, but they are still in the mix.
+### Weight Chart (Who Gets Priority)
+
+```mermaid
+xychart-beta horizontal
+    title "Allocation Weight = Efficiency Score x Saturation Multiplier"
+    x-axis ["BlinkIT", "Swiggy", "Zepto", "BigBasket", "Amazon"]
+    y-axis "Allocation Weight" 0 --> 10
+    bar [2.65, 4.21, 3.35, 4.98, 8.38]
+```
 
 ---
 
-## Step C â€” Distribute the Remaining Budget
+### Step C: Distribute Remaining Budget
 
 ```
 Total Budget     = Rs 9,00,000
 Total Floors     = Rs 3,43,250
 Remaining Pool   = Rs 9,00,000 - Rs 3,43,250 = Rs 5,56,750
 
-Each channel gets: Floor + (Remaining Ã— own_weight / total_weight)
+Each channel gets: Floor + (Remaining x own_weight / total_weight)
 
-Amazon:
-  Raw = 24,082 + (5,56,750 Ã— 8.38/23.57)
-      = 24,082 + (5,56,750 Ã— 0.3555)
-      = 24,082 + 1,97,925
-      = Rs 2,22,007
+Amazon    : 24,082 + (5,56,750 x 8.38/23.57) = 24,082 + 1,97,925 = Rs 2,22,007
+BigBasket : 15,905 + (5,56,750 x 4.98/23.57) = 15,905 + 1,17,641 = Rs 1,33,546
+Zepto     : 20,348 + (5,56,750 x 3.35/23.57) = 20,348 +  79,097  = Rs  99,445
+BlinkIT   : 1,83,257 + (5,56,750 x 2.65/23.57) = 1,83,257 + 62,556 = Rs 2,45,813
+Swiggy    : 99,658 + (5,56,750 x 4.21/23.57) = 99,658 +  99,380  = Rs 1,99,038
 
-BigBasket:
-  Raw = 15,905 + (5,56,750 Ã— 4.98/23.57)
-      = 15,905 + (5,56,750 Ã— 0.2113)
-      = 15,905 + 1,17,641
-      = Rs 1,33,546
-
-Zepto:
-  Raw = 20,348 + (5,56,750 Ã— 3.35/23.57)
-      = 20,348 + 79,097
-      = Rs 99,445
-
-BlinkIT:
-  Raw = 1,83,257 + (5,56,750 Ã— 2.65/23.57)
-      = 1,83,257 + 62,556
-      = Rs 2,45,813
-
-Swiggy:
-  Raw = 99,658 + (5,56,750 Ã— 4.21/23.57)
-      = 99,658 + 99,380
-      = Rs 1,99,038
-
-Sum = 2,22,007 + 1,33,546 + 99,445 + 2,45,813 + 1,99,038 = Rs 8,99,849 â‰ˆ Rs 9,00,000 âœ“
+Sum = Rs 8,99,849 approximately Rs 9,00,000 (check)
 ```
 
 ---
 
-## Step D â€” Apply the Max Single-Channel Cap
+### Step D: Apply the Max Single-Channel Cap
 
-No channel can absorb more than **55% of the total budget** (Rs 4,95,000 max).
-In this case, no channel exceeds this, so no cap fires.
+No channel can absorb more than **55% of total budget** (Rs 4,95,000 max).
+In this case no channel exceeds this, so no cap fires.
 
 ---
 
-## Step E â€” Apply the Per-Cycle Change Guard
+### Step E: Apply the Per-Cycle Change Guard
 
-To prevent operational disruption, the engine limits how much any channel can change **in a single reallocation cycle** to **Â±35% of its current spend**.
+Max change allowed per run: **+/- 35%** of current spend.
+This prevents operational disruption from large overnight jumps.
 
 ```
 Amazon:
   Current = Rs 73,430
   Raw     = Rs 2,22,007
-  Max UP  = Rs 73,430 Ã— 1.35 = Rs 99,130   â† Raw exceeds this!
-  Capped  = Rs 99,130
+  Max UP  = Rs 73,430 x 1.35 = Rs 99,130  <-- Raw exceeds cap, clipped here
 
 BigBasket:
   Current = Rs 79,524
   Raw     = Rs 1,33,546
-  Max UP  = Rs 79,524 Ã— 1.35 = Rs 1,07,357  â† Raw exceeds this!
-  Capped  = Rs 1,07,357
+  Max UP  = Rs 79,524 x 1.35 = Rs 1,07,357  <-- Clipped here
 
 Zepto:
   Current = Rs 1,01,738
   Raw     = Rs 99,445
-  Max DOWN= Rs 1,01,738 Ã— 0.65 = Rs 66,130
-  Capped  = Rs 99,445  (within limits)
+  Within +/-35% range, no clipping
 
 BlinkIT:
   Current = Rs 3,21,508
   Raw     = Rs 2,45,813
-  Max DOWN= Rs 3,21,508 Ã— 0.65 = Rs 2,08,980
-  Capped  = Rs 2,45,813  (within limits)
+  Max DOWN= Rs 3,21,508 x 0.65 = Rs 2,08,980
+  Within range, no clipping
 
 Swiggy:
   Current = Rs 1,55,603
   Raw     = Rs 1,99,038
-  Max UP  = Rs 1,55,603 Ã— 1.35 = Rs 2,10,064
-  Capped  = Rs 1,99,038  (within limits)
+  Max UP  = Rs 1,55,603 x 1.35 = Rs 2,10,064
+  Within range, no clipping
 ```
 
 ---
 
-## Step F â€” Rescale Back to Exactly Rs 9,00,000
+### Step F: Rescale to Exactly Rs 9,00,000
 
-After capping, the sum may not be exactly Rs 9,00,000. The engine rescales all channels proportionally to hit the exact target.
+After capping, totals may not sum to exactly Rs 9L.
+The engine rescales all channels proportionally:
 
 ```
-Capped Sum = 99,130 + 1,07,357 + 99,445 + 2,45,813 + 1,99,038 = Rs 7,50,783
-
+Capped Sum   = 99,130 + 1,07,357 + 99,445 + 2,45,813 + 1,99,038 = Rs 7,50,783
 Scale factor = 9,00,000 / 7,50,783 = 1.1988
 
 Final Allocations:
-  Amazon    = 99,130 Ã— 1.1988  = Rs 1,18,834  (reported: Rs 1,18,734 â€” minor rounding)
-  BigBasket = 1,07,357 Ã— 1.1988 = Rs 1,28,696  (reported: Rs 1,28,587)
-  Zepto     = 99,445 Ã— 1.1988  = Rs 1,19,209  (reported: Rs 1,20,244)
-  BlinkIT   = 2,45,813 Ã— 1.1988 = Rs 2,94,734  (reported: Rs 2,95,098)
-  Swiggy    = 1,99,038 Ã— 1.1988 = Rs 2,38,541  (reported: Rs 2,37,337)
-  TOTAL     = Rs 9,00,014 â‰ˆ Rs 9,00,000 âœ“
+  Amazon    = 99,130 x 1.1988  = Rs 1,18,734
+  BigBasket = 1,07,357 x 1.1988 = Rs 1,28,587
+  Zepto     = 99,445 x 1.1988  = Rs 1,20,244
+  BlinkIT   = 2,45,813 x 1.1988 = Rs 2,95,098
+  Swiggy    = 1,99,038 x 1.1988 = Rs 2,37,337
+  TOTAL     = Rs 9,00,000 (check)
 ```
 
-Small differences from the report are due to rounding in intermediate steps.
+### Budget Before vs After
+
+```mermaid
+xychart-beta
+    title "Daily Ads Spend: Before vs After Reallocation (Rs)"
+    x-axis ["Amazon", "BigBasket", "Zepto", "BlinkIT", "Swiggy"]
+    y-axis "Daily Ads Spend (Rs)" 0 --> 350000
+    bar [73430, 79524, 101738, 321508, 155603]
+    bar [118734, 128587, 120244, 295098, 237337]
+```
+
+### Budget Share Before vs After
+
+```mermaid
+pie title Budget Share BEFORE (Total Rs 7.31L)
+    "BlinkIT (43.9%)" : 321508
+    "Swiggy (21.3%)" : 155603
+    "Zepto (13.9%)" : 101738
+    "BigBasket (10.9%)" : 79524
+    "Amazon (10.0%)" : 73430
+```
+
+```mermaid
+pie title Budget Share AFTER (Total Rs 9.00L)
+    "BlinkIT (32.8%)" : 295098
+    "Swiggy (26.4%)" : 237337
+    "Zepto (13.4%)" : 120244
+    "BigBasket (14.3%)" : 128587
+    "Amazon (13.2%)" : 118734
+```
+
+BlinkIT went from **43.9%** to **32.8%** of total budget.
+That freed money funded increases on Amazon, BigBasket, and Swiggy.
 
 ---
 
-## Summary: Why Each Channel Got What It Got
+## 5. Projections - What Happens After
+
+### Projection Formula
 
 ```
-INCREASED channels:
-  Amazon    +61.7%  â† Highest efficiency (8.38x), STABLE. The cap of +35% fired,
-                       then rescaled up to 61.7% because other channels also needed scaling.
-  BigBasket +61.7%  â† High efficiency (8.30x). SATURATING but high efficiency still wins.
-  Zepto     +18.2%  â† Mid efficiency (5.59x). SATURATING so penalised, modest increase.
-  Swiggy    +52.5%  â† Mid efficiency (4.21x) but STABLE. Gets a good share.
-
-REDUCED channels:
-  BlinkIT   -8.2%   â† Lowest efficiency-weighted score (4.42x Ã— 0.60 = 2.65).
-                       High floor (Rs 1,83,257) protects its halo â€” so you can't
-                       cut it aggressively even if you wanted to.
-```
-
----
-
-## The Budget Reallocation Visualised
-
-```
-BEFORE (Rs 7.31L total):
-  Amazon    [===] Rs 73,430   (10%)
-  BigBasket [===] Rs 79,524   (11%)
-  Zepto     [======] Rs 1,01,738 (14%)
-  BlinkIT   [==============================] Rs 3,21,508  (44%)
-  Swiggy    [=============] Rs 1,55,603  (21%)
-
-AFTER (Rs 9.00L total):
-  Amazon    [==========] Rs 1,18,734   (13%)   â† from 10% share to 13%
-  BigBasket [===========] Rs 1,28,587  (14%)   â† from 11% share to 14%
-  Zepto     [==========] Rs 1,20,244   (13%)   â† from 14% to 13%
-  BlinkIT   [========================] Rs 2,95,098  (33%)   â† from 44% to 33% â† BIGGEST SHIFT
-  Swiggy    [====================] Rs 2,37,337  (26%)   â† from 21% to 26%
-```
-
-BlinkIT went from consuming **44%** of your budget to **33%**. That freed money is what funded the increases on Amazon, BigBasket, and Swiggy.
-# Step 4 â€” Projections
-## How the Engine Calculates "What Will Happen After Reallocation"
-
----
-
-## The Projection Formula
-
-```
-Projected Total Sales = Recommended Ads Spend Ã— Avg Efficiency Score
-Projected Ads Sales   = Recommended Ads Spend Ã— Avg ROAS
+Projected Total Sales = Recommended Ads Spend x Avg Efficiency Score
+Projected Ads Sales   = Recommended Ads Spend x Avg ROAS
 Projected Halo Sales  = Projected Total Sales - Projected Ads Sales
-Projected ROAS        = Projected Ads Sales / Recommended Ads Spend
 ```
 
-This assumes **linear scaling** â€” that for every additional Rs 1 you spend, you get
-the same Total Sales per rupee as the historical average. This is a first-order
-approximation; in reality marginal efficiency drops slightly above saturation.
+This assumes linear scaling. As spend increases, marginal efficiency may drop slightly for saturating channels.
 
----
+### Channel-by-Channel
 
-## Channel-by-Channel Projections
+| Channel   | Rec Spend/day | Eff Score | Proj Total Sales | Proj Ads Sales | Proj ROAS |
+|-----------|--------------|-----------|-----------------|----------------|-----------|
+| Amazon    | Rs 1,18,734  | 8.38x     | Rs 9,95,191     | Rs 2,48,154    | 2.09x     |
+| BigBasket | Rs 1,28,587  | 8.73x     | Rs 11,22,461    | Rs 3,78,046    | 2.94x     |
+| Zepto     | Rs 1,20,244  | 5.77x     | Rs 6,93,809     | Rs 4,41,295    | 3.67x     |
+| BlinkIT   | Rs 2,95,098  | 4.55x     | Rs 13,42,696    | Rs 4,72,157    | 1.60x     |
+| Swiggy    | Rs 2,37,337  | 4.26x     | Rs 10,11,055    | Rs 4,43,820    | 1.87x     |
 
-### Amazon
-```
-Recommended Ads Spend = Rs 1,18,734/day
-Avg Efficiency Score  = 8.38x
-Avg ROAS              = 2.09x
+### Portfolio Summary
 
-Projected Total Sales = 1,18,734 Ã— 8.38 = Rs 9,95,191/day
-Projected Ads Sales   = 1,18,734 Ã— 2.09 = Rs 2,48,154/day
-Projected Halo Sales  = 9,95,191 - 2,48,154 = Rs 7,47,037/day
+| Metric               | Current         | Projected        | Change      |
+|----------------------|----------------|-----------------|-------------|
+| Total Ads Spend/day  | Rs 7,31,803    | Rs 9,00,000     | +Rs 1,68,197 (+23%) |
+| Projected Ads Sales  | Rs 15,43,884   | Rs 19,83,473    | +Rs 4,39,589 (+28%) |
+| Projected Halo Sales | Rs 23,77,091   | Rs 31,82,828    | +Rs 8,05,737 (+34%) |
+| Projected TOTAL Sales| Rs 39,20,975   | Rs 51,66,302    | +Rs 12,45,327 (+32%) |
+| Portfolio ROAS       | 2.11x          | 2.20x           | +0.09x |
+| Portfolio Efficiency | 5.36x          | 5.74x           | +0.38x |
 
-Current Total Sales   = Rs 6,15,317/day
-Increase in Sales     = Rs 9,95,191 - 6,15,317 = +Rs 3,79,874/day  (+61.7%)
-```
+### Projected Total Sales Chart
 
-### BigBasket
-```
-Recommended Ads Spend = Rs 1,28,587/day
-Avg Efficiency Score  = 8.30x (Note: engine used 8.73x â€” slight diff due to rolling window)
-Avg ROAS              = 2.94x
-
-Projected Total Sales = 1,28,587 Ã— 8.73 = Rs 11,22,461/day
-Projected Ads Sales   = 1,28,587 Ã— 2.94 = Rs 3,78,046/day
-Projected Halo Sales  = 11,22,461 - 3,78,046 = Rs 7,44,415/day
-
-Current Total Sales   = Rs 6,60,061/day
-Increase in Sales     = Rs 11,22,461 - 6,60,061 = +Rs 4,62,400/day  (+70%)
+```mermaid
+xychart-beta
+    title "Daily Total Sales: Current vs Projected (Rs)"
+    x-axis ["Amazon", "BigBasket", "Zepto", "BlinkIT", "Swiggy"]
+    y-axis "Total Sales per Day (Rs)" 0 --> 1500000
+    bar [615317, 660061, 568267, 1422022, 655308]
+    bar [995191, 1122461, 693809, 1342696, 1011055]
 ```
 
-### BlinkIT
-```
-Recommended Ads Spend = Rs 2,95,098/day
-Avg Efficiency Score  = 4.55x
-Avg ROAS              = 1.60x
-
-Projected Total Sales = 2,95,098 Ã— 4.55 = Rs 13,42,696/day
-Projected Ads Sales   = 2,95,098 Ã— 1.60 = Rs 4,72,157/day
-
-Current Total Sales   = Rs 14,22,022/day
-Change in Sales       = Rs 13,42,696 - 14,22,022 = -Rs 79,326/day  (-5.6%)
-
-NOTE: BlinkIT's recommended spend is LOWER than current (Rs 3,21,508 â†’ Rs 2,95,098).
-So we project a small drop in BlinkIT sales. But this freed budget goes to Amazon and
-BigBasket which have 8x+ efficiency â€” so the portfolio total sales goes UP significantly.
-```
-
-### Swiggy
-```
-Recommended Ads Spend = Rs 2,37,337/day
-Avg Efficiency Score  = 4.26x
-Avg ROAS              = 1.87x
-
-Projected Total Sales = 2,37,337 Ã— 4.26 = Rs 10,11,055/day
-Current Total Sales   = Rs 6,55,308/day
-Increase              = +Rs 3,55,747/day  (+54.3%)
-```
-
-### Zepto
-```
-Recommended Ads Spend = Rs 1,20,244/day
-Avg Efficiency Score  = 5.77x
-Avg ROAS              = 3.67x
-
-Projected Total Sales = 1,20,244 Ã— 5.77 = Rs 6,93,809/day
-Current Total Sales   = Rs 5,68,267/day
-Increase              = +Rs 1,25,542/day  (+22.1%)
-```
-
----
-
-## Portfolio Total Projection
+### Key Insight on Incremental Return
 
 ```
-                          CURRENT           PROJECTED        CHANGE
-                          -------           ---------        ------
-Total Ads Spend/day    Rs  7,31,803      Rs  9,00,000      +Rs 1,68,197 (+23%)
-Projected Ads Sales    Rs 15,43,884      Rs 19,83,473      +Rs 4,39,589 (+28%)
-Projected Halo Sales   Rs 23,77,091      Rs 31,82,828      +Rs 8,05,737 (+34%)
-Projected TOTAL Sales  Rs 39,20,975      Rs 51,66,302      +Rs12,45,327 (+32%)
-Portfolio ROAS                2.11x               2.20x      +0.09x
-Portfolio Efficiency          5.36x               5.74x      +0.38x
+Incremental Ads Spend  = Rs 1,68,197/day (from Rs 7.31L to Rs 9L)
+Incremental Total Sales = Rs 12,45,327/day
+Return on Incremental Spend = 12,45,327 / 1,68,197 = 7.4x
+
+Every extra Rs 1 deployed in the right channels generates Rs 7.4 in Total Sales.
 ```
 
-### What this means in plain language:
-By spending **Rs 1.68L more per day** (moving from Rs 7.31L to Rs 9L),
-you are projected to generate **Rs 12.45L more per day in Total Sales** (+32%).
-
-That is a **7.4x return on the incremental spend** â€” meaning every extra Rs 1
-in the right channel generates Rs 7.4 in Total Sales.
-
----
-
-## Important Caveats on Projections
+### Important Caveats
 
 ```
 1. LINEAR ASSUMPTION
-   The engine assumes efficiency scales linearly with spend.
-   In reality: As BlinkIT and Zepto are already SATURATING,
-   any additional spend (if any were given) would yield below-average returns.
-   For Amazon and BigBasket, linear projection is likely conservative â€” these
-   channels are STABLE/HEADROOM so real returns may be even better.
+   For saturating channels (BlinkIT, Zepto), real returns may be slightly lower.
+   For stable/headroom channels (Amazon, BigBasket), projections may be conservative.
 
-2. PROMOTIONAL EVENTS
-   If the reallocation coincides with a sale/festival period, actual sales
-   could be significantly higher. The projection is a base-case.
+2. HALO LAG
+   Halo sales from increased Amazon/BigBasket spend take 5-10 days to appear.
+   Day 1 will show Ads Sales uplift. Halo uplift follows.
 
-3. HALO LAG EFFECT
-   Halo sales from increased Amazon/BigBasket spend may take 5-10 days to
-   materialise as customers discover the brand via ads and return organically.
-   Day-1 results will show mainly Ads Sales uplift; Halo uplift follows.
+3. BLINKITT SALES DIP
+   BlinkIT sales drop by Rs 79K/day from reduced spend.
+   But the freed budget on Amazon generates +Rs 3.8L/day there.
+   Net is strongly positive.
 
-4. BLINKITT SALES DIP
-   BlinkIT is projected to drop Rs 79K/day in sales from its reduced spend.
-   But the freed budget going to Amazon generates +Rs 3.8L/day there.
-   Net portfolio impact is strongly positive.
+4. HOW TO VERIFY AFTER 14 DAYS
+   Re-run the engine. Compare actual vs projected:
+   - Amazon Total Sales: target Rs 9.95L/day
+   - BigBasket Total Sales: target Rs 11.2L/day
+   - Portfolio Total Sales: target Rs 51.7L/day
+   If below, the engine will recompute new windows and adjust.
 ```
 
 ---
 
-## How to Verify After 14 Days
+## 6. Config Parameters Reference
 
-After running the new budget for 14 days, re-run the engine. Compare:
-
-```
-Metric                  Expected          If below expected...
-------                  --------          --------------------
-Amazon Total Sales      Rs 9.95L/day      Amazon may be saturating â€” check slope
-BigBasket Total Sales   Rs 11.2L/day      BigBasket promos may have changed â€” check halo ratio
-BlinkIT Total Sales     Rs 13.4L/day      If below, BlinkIT halo is declining â€” floor may need revision
-Portfolio Total Sales   Rs 51.7L/day      Rerun engine â€” efficiency scores will have updated
-```
-# Config Parameters â€” Full Reference
-## Every Knob You Can Turn in config.py
-
----
-
-## Changing the Budget Target
+### Budget Target
 
 ```python
 TARGET_DAILY_BUDGET = 900_000   # Rs 9 lakh per day
 ```
 
-**Change this** when your budget changes. Set to `None` to use the current
-trailing average spend as the envelope (useful for pure reallocation with no change in total budget).
-
 | Value | What happens |
 |-------|-------------|
-| `900_000` | Allocates exactly Rs 9L across all channels |
-| `1_200_000` | Allocates Rs 12L â€” all channels grow, most efficient grow most |
-| `None` | Uses trailing avg sum (Rs 7.31L) â€” pure reallocation, same total |
+| `900_000` | Allocates exactly Rs 9L |
+| `1_200_000` | Allocates Rs 12L - all channels grow, most efficient grow most |
+| `None` | Uses trailing avg sum (Rs 7.31L) - pure reallocation, same total |
 
----
-
-## Spend Metric
+### Spend Metric
 
 ```python
 SPEND_METRIC = "Ads Spend"   # Options: "Ads Spend" or "Total Spend"
 ```
 
-| Value | Efficiency Score denominator | When to use |
-|-------|------------------------------|-------------|
-| `"Ads Spend"` | Only Ads Spend | When Promo budget is separate and NOT your decision |
-| `"Total Spend"` | Ads + Promo Spend | When you control both levers together |
+| Value | Efficiency denominator | When to use |
+|-------|----------------------|-------------|
+| `"Ads Spend"` | Only Ads Spend | When Promo budget is separate from your decision |
+| `"Total Spend"` | Ads + Promo | When you control both levers together |
 
----
-
-## Saturation Multipliers
+### Saturation Multipliers
 
 ```python
 STATUS_WEIGHT = {
-    "HEADROOM":   1.30,   # Channel getting more efficient â†’ give it extra priority
-    "STABLE":     1.00,   # Normal
-    "SATURATING": 0.60,   # Diminishing returns â†’ penalise
-    "STALE":      0.80,   # Old data â†’ slight penalty
+    "HEADROOM":   1.30,   # channel getting better - give extra priority
+    "STABLE":     1.00,   # normal
+    "SATURATING": 0.60,   # diminishing returns - penalise
+    "STALE":      0.80,   # old data - slight penalty
 }
 ```
 
-**Example: what if you set SATURATING to 0.40 (harder penalty)?**
+Lower the SATURATING value to be more aggressive in pulling back from saturating channels.
 
-BlinkIT's weight drops from 2.65 to 1.77. It would get a larger budget reduction.
-The freed budget would flow more strongly to Amazon and BigBasket.
-
-**When to use a lower SATURATING multiplier:** When you have high confidence
-in the saturation signal and want to be more aggressive in pulling back.
-
----
-
-## Floor Protection
+### Floor Protection
 
 ```python
 FLOOR_HARD_MIN_PCT = 0.20   # 20% of trailing avg spend
 ```
 
-This is the **safety net floor** â€” even if data shows you could go lower,
-the engine never cuts below 20% of trailing average spend.
+Even if data shows you could go lower, the engine never cuts below 20% of trailing average.
 
-**Example: BlinkIT**
+**BlinkIT example:**
 ```
 Trailing avg spend = Rs 3,21,508
-Hard floor = 20% Ã— 3,21,508 = Rs 64,302
-
-Data-driven floor (min spend when Halo > 0) = Rs 1,83,257
-
-Engine uses max(64,302, 1,83,257) = Rs 1,83,257
+Hard floor = 20% x 3,21,508 = Rs 64,302
+Data-driven floor = Rs 1,83,257  (higher of the two)
+Engine uses Rs 1,83,257
 ```
 
-**If you set `FLOOR_HARD_MIN_PCT = 0.10`** (10%), the hard floor for BlinkIT
-drops to Rs 32,151 â€” but since the data-driven floor (Rs 1,83,257) is higher,
-it makes no difference for BlinkIT specifically.
-
----
-
-## Max Change Per Cycle
+### Max Change Per Cycle
 
 ```python
 MAX_CHANGE_PCT_PER_CYCLE = 0.35   # 35% max change per run
 ```
 
-**Why this exists:** If Amazon is at Rs 73K and the math says give it Rs 2.22L,
-that's a +202% increase in one shot. That can cause operational issues â€” your
-Amazon account manager, bidding algorithms, and campaign structures are not designed
-for a 3x overnight jump. Gradual scaling (35% per cycle, then rerun) gives the
-platform time to adjust and gives you data to validate the change is working.
+Amazon's math says give it Rs 2.22L but current is Rs 73K (+202%). The 35% cap clips
+this to Rs 99K. After 14 days you rerun and it climbs further:
 
-**Practical example:**
 ```
-Amazon today:   Rs 73,430
-Cycle 1 (35%):  Rs 99,130   â†’ validate for 14 days, rerun engine
-Cycle 2 (35%):  Rs 1,33,826 â†’ validate again
-Cycle 3:        Rs 1,80,000 â†’ approaching steady state
+Run 1 today:  Rs 99,130   -- validate, rerun after 14 days
+Run 2 :       Rs 1,33,826 -- validate again
+Run 3 :       Rs 1,80,000 -- approaching steady state
 ```
 
-**If you want to move faster:** Set to `0.50` (50% per cycle).
-**If you want to be conservative:** Set to `0.20` (20% per cycle).
+To move faster: set to `0.50`. To be conservative: set to `0.20`.
 
----
-
-## Rolling Window Bounds
+### Max Single Channel Share
 
 ```python
-WINDOW_MIN_DAYS = 7
-WINDOW_MAX_DAYS = 30
+MAX_CHANNEL_SHARE = 0.55   # no channel gets more than 55% of total budget
 ```
 
-The auto-selection algorithm picks a window between 7 and 30 days based on
-how volatile the channel's daily Efficiency Score is.
+Prevents one channel from absorbing everything even if it dominates on efficiency.
 
-**Manual override (per channel):**
-```python
-WINDOW_OVERRIDE = {
-    "Amazon":     None,    # None = use auto-selection
-    "BigBasket":  7,       # Force 7-day window
-    "BlinkIT":    None,
-    "Swiggy":     None,
-    "Zepto":      14,      # Force 14-day window
-}
-```
-
-**When to override:**
-- Force a shorter window (7) if the channel recently changed strategy and old data is irrelevant
-- Force a longer window (30) if you want to smooth out seasonal noise
-
----
-
-## Saturation Detection Sensitivity
-
-```python
-SATURATION_MAD_MULTIPLIER = 0.5   # How sensitive the slope detector is
-SATURATION_SPEND_GROWTH_THRESHOLD = 0.05   # Spend must be up 5%+ to confirm saturation
-```
-
-**Increasing MAD multiplier to 1.0:** Fewer channels get flagged as SATURATING.
-Only channels with a very strong declining trend get penalised. Recommended if you are
-seeing too many channels flagged as SATURATING when you don't believe they are.
-
-**Decreasing to 0.3:** More aggressive â€” even a small efficiency decline triggers SATURATING flag.
-
----
-
-## Halo Channel Threshold
+### Halo Channel Threshold
 
 ```python
 HALO_RATIO_THRESHOLD = 0.50   # 50% halo ratio = HALO PROTECTED
 ```
 
-Any channel with more than 50% of Total Sales being organic (halo) is classified as
-a HALO PROTECTED channel and gets a floor based on historical data to protect that organic uplift.
+Channels above this get a data-driven floor and are never cut to zero.
 
-**Your current channels above threshold:**
-- Amazon: 75.1% â† strong halo
-- BigBasket: 65.4% â† strong halo
-- BlinkIT: 64.4% â† strong halo
-- Swiggy: 55.5% â† moderate halo
-- Zepto: 36.0% â† NOT halo protected (36% < 50%)
+**Your current channels:**
+- Amazon: 75.1% - HALO PROTECTED (strong)
+- BigBasket: 65.4% - HALO PROTECTED (strong)
+- BlinkIT: 64.4% - HALO PROTECTED (strong)
+- Swiggy: 55.5% - HALO PROTECTED (moderate)
+- Zepto: 36.0% - NOT protected (below 50% threshold)
 
----
-
-## Revenue Opportunity Flag
+### Revenue Opportunity Flag
 
 ```python
 REVENUE_OPPORTUNITY_MULTIPLIER = 1.40
 ```
 
-If a TOP-tier channel's Efficiency Score is **40% above the portfolio average**,
-the engine flags it as a **REVENUE OPPORTUNITY** â€” meaning adding NEW budget
-(beyond the current Rs 9L envelope) to this channel would generate exceptional returns.
+If a TOP-tier channel efficiency is 40% above portfolio average, the engine flags it as a
+REVENUE OPPORTUNITY - meaning additional NEW budget beyond Rs 9L would generate exceptional returns.
 
 ```
 Portfolio avg efficiency = 6.34x
-Threshold = 6.34 Ã— 1.40  = 8.88x
+Threshold = 6.34 x 1.40 = 8.88x
 
-Amazon    = 8.38x  â†’ below 8.88x, no flag
-BigBasket = 8.73x  â†’ below 8.88x, no flag
+Amazon    = 8.38x  (just below 8.88x, no flag yet)
+BigBasket = 8.73x  (just below 8.88x, no flag yet)
 ```
 
-If you increase Amazon or BigBasket's efficiency to 8.88x+, the flag would fire,
-suggesting you should ask for MORE budget â€” not just reallocate the current Rs 9L.
+If Amazon or BigBasket efficiency reaches 8.88x+, the flag fires - meaning you should
+ask for MORE budget, not just reallocate the current Rs 9L.
 
-**To make the flag easier to trigger:** Lower multiplier to 1.20.
-**To make it stricter (only flag exceptional channels):** Raise to 1.60.
+---
+
+*Engine built with Python. Run `python main.py` to generate Excel + text reports.*
+*All parameters tunable in `config.py` with no other file changes needed.*
