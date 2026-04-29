@@ -67,16 +67,16 @@ def load_and_enrich() -> pd.DataFrame:
     # Total Spend (Ads + Promo) kept as an informational metric.
     df["Total Spend"]     = df["Ads Spend"] + df["Promo Spend"]
 
-    # Active Spend = the column used for Efficiency Score and budget allocation.
+    # Active Spend = the column used for TROAS and budget allocation.
     # Controlled by config.SPEND_METRIC (default: 'Ads Spend' only).
     spend_col = getattr(config, "SPEND_METRIC", "Total Spend")
     df["Active Spend"]    = df[spend_col].replace(0, np.nan)
 
-    df["Efficiency Score"]    = df["Total Sales"] / df["Active Spend"]
+    df["TROAS"]    = df["Total Sales"] / df["Active Spend"]
     df["Halo Sales"]          = df["Total Sales"] - df["Ads Sales"]
     df["Halo Ratio"]          = df["Halo Sales"]  / df["Total Sales"].replace(0, np.nan)
-    # Divergence: Efficiency Score vs raw ROAS (shows halo contribution)
-    df["Efficiency vs ROAS Spread"] = df["Efficiency Score"] - df["ROAS"]
+    # Divergence: TROAS vs raw ROAS (shows halo contribution)
+    df["TROAS vs ROAS Spread"] = df["TROAS"] - df["ROAS"]
 
     # ── Data freshness flag ──────────────────────────────────────────────────
     analysis_date = df["Date"].max()
@@ -107,7 +107,7 @@ def get_platform_summary(df: pd.DataFrame) -> pd.DataFrame:
             "Avg Promo Spend":     grp["Promo Spend"].mean(),
             "Avg Total Spend":     grp["Total Spend"].mean(),
             "Avg Active Spend":    grp["Active Spend"].mean(),
-            "Avg Eff Score":       grp["Efficiency Score"].mean(),
+            "Avg TROAS":       grp["TROAS"].mean(),
             "Avg Halo Ratio":      grp["Halo Ratio"].mean(),
             "Spend Metric Used":   getattr(config, "SPEND_METRIC", "Total Spend"),
         })

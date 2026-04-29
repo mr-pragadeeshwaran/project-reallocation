@@ -19,14 +19,14 @@ COLUMN_ALIASES = {
     "Ad Spend":  "Ads Spend",     # file uses 'Ad Spend' not 'Ads Spend'
 }
 
-# Which column is treated as "Spend" for Efficiency Score and budget allocation.
+# Which column is treated as "Spend" for TROAS and budget allocation.
 # Options: "Ads Spend" (ads budget only) or "Total Spend" (Ads + Promo combined).
 SPEND_METRIC = "Ads Spend"   # User confirmed: only Ads Spend counts
 
 # ─────────────────────────────────────────────
 # Rolling Window — Auto-selection bounds
 # ─────────────────────────────────────────────
-# Window is auto-selected per channel based on Efficiency Score volatility (CV).
+# Window is auto-selected per channel based on TROAS volatility (CV).
 # High CV (volatile channel) → shorter window. Low CV (stable) → longer window.
 WINDOW_MIN_DAYS = 7
 WINDOW_MAX_DAYS = 30
@@ -43,7 +43,7 @@ WINDOW_OVERRIDE: dict[str, int | None] = {
 # ─────────────────────────────────────────────
 # Saturation Detection
 # ─────────────────────────────────────────────
-# Efficiency Score slope is classified using the portfolio-level MAD (median absolute deviation).
+# TROAS slope is classified using the portfolio-level MAD (median absolute deviation).
 # Slopes beyond this multiple of MAD are flagged as significant.
 SATURATION_MAD_MULTIPLIER = 0.5   # negative slope × MAD → Saturating
 HEADROOM_MAD_MULTIPLIER   = 0.5   # positive slope × MAD → Headroom
@@ -56,7 +56,7 @@ SATURATION_SPEND_GROWTH_THRESHOLD = 0.05
 # Halo Channel Protection
 # ─────────────────────────────────────────────
 # A channel is flagged as a "Halo Channel" if its average Halo Ratio exceeds this.
-# Halo channels are immune to Bottom-tier reduction regardless of Efficiency Score.
+# Halo channels are immune to Bottom-tier reduction regardless of TROAS.
 HALO_RATIO_THRESHOLD = 0.50   # 50% of Total Sales are organic/halo-driven
 
 # ─────────────────────────────────────────────
@@ -70,7 +70,7 @@ TARGET_DAILY_BUDGET = 900_000   # Rs 9 lakh per day
 # Trailing window (days) used to compute "current" spend baseline for comparison.
 REALLOCATION_LOOKBACK_DAYS = 14
 
-# Saturation status multipliers — applied on top of Efficiency Score
+# Saturation status multipliers — applied on top of TROAS
 # when computing each channel's share of the budget envelope.
 # Saturating channels get a lower weight even if halo-protected.
 # Headroom channels get a boost.
@@ -82,14 +82,14 @@ STATUS_WEIGHT = {
 }
 
 # Maximum % of TARGET_DAILY_BUDGET any single channel can receive.
-# Prevents one channel from absorbing everything if it dominates by efficiency.
+# Prevents one channel from absorbing everything if it dominates by troas.
 MAX_CHANNEL_SHARE = 0.55   # no channel gets more than 55% of total budget
 
 # Maximum % change from current spend in a single reallocation cycle.
 # Prevents large single-step jumps that could destabilize operations.
 MAX_CHANGE_PCT_PER_CYCLE = 0.35   # max 35% increase or decrease from current spend
 
-# If a Top-tier channel's Efficiency Score exceeds this multiple of portfolio avg,
+# If a Top-tier channel's TROAS exceeds this multiple of portfolio avg,
 # flag it as a "Revenue Opportunity" — additional NEW budget would be well spent here.
 REVENUE_OPPORTUNITY_MULTIPLIER = 1.40   # 40% better than portfolio avg → flag
 
@@ -103,9 +103,9 @@ REVENUE_OPPORTUNITY_MULTIPLIER = 1.40   # 40% better than portfolio avg → flag
 FLOOR_HARD_MIN_PCT = 0.20   # 20% of trailing avg spend is the absolute minimum
 
 # ─────────────────────────────────────────────
-# Tier Thresholds (relative — percentile based on ranked Efficiency Scores)
+# Tier Thresholds (relative — percentile based on ranked TROASs)
 # ─────────────────────────────────────────────
-# Channels are ranked 1–N by trailing Efficiency Score. Then:
+# Channels are ranked 1–N by trailing TROAS. Then:
 #   Top tier    = top TOP_TIER_PERCENTILE of channels
 #   Bottom tier = bottom BOTTOM_TIER_PERCENTILE of channels
 #   Mid tier    = everything in between

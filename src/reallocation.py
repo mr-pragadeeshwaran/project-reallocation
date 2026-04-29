@@ -5,7 +5,7 @@ Core approach:
     1. Target a fixed daily budget envelope (config.TARGET_DAILY_BUDGET or trailing avg).
     2. Reserve each channel's floor first (data-driven minimum spend to protect organic value).
     3. Distribute remaining budget proportionally using:
-           weight = Efficiency Score × Saturation Multiplier
+           weight = TROAS × Saturation Multiplier
        Headroom channels get a boost, Saturating channels get penalised.
     4. Apply a per-channel max-change guard (MAX_CHANGE_PCT_PER_CYCLE) so no channel
        jumps wildly in a single reallocation cycle.
@@ -55,14 +55,14 @@ def compute_floors(df_raw: pd.DataFrame, current_spend: dict[str, float]) -> dic
 
 def assign_tiers(channel_summary: pd.DataFrame) -> pd.DataFrame:
     """
-    Assign TOP / MID / BOTTOM based on Efficiency Score rank.
+    Assign TOP / MID / BOTTOM based on TROAS rank.
     Saturation status is captured separately as a weight multiplier — it does NOT
     block reallocation, it just biases the distribution.
     """
     df = channel_summary.copy()
     n = len(df)
 
-    df = df.sort_values("Avg Efficiency Score", ascending=False).reset_index(drop=True)
+    df = df.sort_values("Avg TROAS", ascending=False).reset_index(drop=True)
     df["Rank"] = df.index + 1
 
     n_top    = max(1, round(n * config.TOP_TIER_PERCENTILE))
@@ -85,11 +85,11 @@ def assign_tiers(channel_summary: pd.DataFrame) -> pd.DataFrame:
     df.loc[sat_and_not_halo & (df["Tier"] != TIER_TOP), "Tier"] = TIER_BOTTOM
 
     # Headroom in MID → upgrade to TOP if above median
-    median_eff = df["Avg Efficiency Score"].median()
+    median_troas = df["Avg TROAS"].median()
     df.loc[
         (df["Saturation Status"] == STATUS_HEADROOM)
         & (df["Tier"] == TIER_MID)
-        & (df["Avg Efficiency Score"] >= median_eff),
+        & (df["Avg TROAS"] >= median_troas),
         "Tier"
     ] = TIER_TOP
 
@@ -136,12 +136,12 @@ def compute_reallocation(
         total_floors = target_total
 
     # ── Compute allocation weights ───────────────────────────────────────────
-    # weight = Efficiency Score × Saturation Multiplier
+    # weight = TROAS × Saturation Multiplier
     status_weights = config.STATUS_WEIGHT
     df["Saturation Multiplier"] = df["Saturation Status"].map(
         lambda s: status_weights.get(s, 1.0)
     )
-    df["Allocation Weight"] = df["Avg Efficiency Score"] * df["Saturation Multiplier"]
+    df["Allocation Weight"] = df["Avg TROAS"] * df["Saturation Multiplier"]
 
     # ── Distribute remaining budget after floors ─────────────────────────────
     remaining = target_total - total_floors
@@ -178,20 +178,20 @@ def compute_reallocation(
 
     # ── Compute Projections ──────────────────────────────────────────────────
     # Note: This assumes linear scaling (first-order projection). Realistically,
-    # as spend increases, marginal efficiency drops slightly.
-    df["Projected Total Sales (Rs)"] = df["Recommended Avg Daily Ads Spend (Rs)"] * df["Avg Efficiency Score"]
+    # as spend increases, marginal troas drops slightly.
+    df["Projected Total Sales (Rs)"] = df["Recommended Avg Daily Ads Spend (Rs)"] * df["Avg TROAS"]
     df["Projected Ads Sales (Rs)"]   = df["Recommended Avg Daily Ads Spend (Rs)"] * df["Avg ROAS"]
     df["Projected Halo Sales (Rs)"]  = df["Projected Total Sales (Rs)"] - df["Projected Ads Sales (Rs)"]
     # Projected ROAS is the same as Avg ROAS if we assume linear scaling, but we'll include it for clarity
     df["Projected ROAS"]             = df["Avg ROAS"]
 
     # ── Revenue Opportunity flag ─────────────────────────────────────────────
-    portfolio_avg_eff = df["Avg Efficiency Score"].mean()
-    threshold = portfolio_avg_eff * config.REVENUE_OPPORTUNITY_MULTIPLIER
+    portfolio_avg_troas = df["Avg TROAS"].mean()
+    threshold = portfolio_avg_troas * config.REVENUE_OPPORTUNITY_MULTIPLIER
     df["Revenue Opportunity"] = df.apply(
         lambda row: (
             row["Tier"] == TIER_TOP
-            and row["Avg Efficiency Score"] >= threshold
+            and row["Avg TROAS"] >= threshold
             and row["Saturation Status"] not in (STATUS_STALE, STATUS_SATURATING)
         ),
         axis=1,
@@ -201,7 +201,7 @@ def compute_reallocation(
     df["Recommendation Narrative"] = df.apply(
         _build_narrative,
         axis=1,
-        args=(portfolio_avg_eff, threshold, target_total),
+        args=(portfolio_avg_troas, threshold, target_total),
     )
 
     # Re-sort by rank
@@ -248,14 +248,14 @@ def _apply_channel_cap(
 
 def _build_narrative(
     row: pd.Series,
-    portfolio_avg_eff: float,
+    portfolio_avg_troas: float,
     opp_threshold: float,
     target_total: float,
 ) -> str:
     platform  = row["Platform"]
     tier      = row["Tier"]
     status    = row["Saturation Status"]
-    eff       = row["Avg Efficiency Score"]
+    troas     = row["Avg TROAS"]
     delta_pct = row["Delta %"]
     delta_rs  = row["Delta (Rs)"]
     floor_val = row["Floor (Rs)"]
@@ -277,7 +277,7 @@ def _build_narrative(
 
     parts.append(
         f"[{direction}] {platform}: "
-        f"Eff Score {eff:.2f}x (portfolio avg {portfolio_avg_eff:.2f}x), "
+        f"TROAS {troas:.2f}x (portfolio avg {portfolio_avg_troas:.2f}x), "
         f"Saturation = {status} (weight multiplier {sat_mult:.2f}x)."
     )
 
@@ -305,7 +305,7 @@ def _build_narrative(
 
     if is_opp:
         parts.append(
-            f"REVENUE OPPORTUNITY: At {eff / portfolio_avg_eff:.1f}x portfolio avg efficiency, "
+            f"REVENUE OPPORTUNITY: At {troas / portfolio_avg_troas:.1f}x portfolio avg TROAS, "
             f"additional budget beyond Rs{target_total:,.0f} would generate strong returns."
         )
 

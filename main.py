@@ -20,10 +20,11 @@ from datetime import datetime
 sys.path.insert(0, os.path.dirname(__file__))
 
 from src.ingestor    import load_and_enrich, get_platform_summary
-from src.efficiency  import compute_rolling_metrics, get_platform_window_map
+from src.troas  import compute_rolling_metrics, get_platform_window_map
 from src.saturation  import classify_channels
 from src.reallocation import compute_reallocation
-from src.reporter    import write_excel, write_text_summary
+from src.reporter     import write_excel, write_text_summary
+from src.html_reporter import save_html_report
 
 
 def main():
@@ -42,7 +43,7 @@ def main():
     print()
 
     # ── 2. Rolling metrics ───────────────────────────────────────────────────
-    print(">> Computing rolling Efficiency Score and slopes...")
+    print(">> Computing rolling TROAS and slopes...")
     df = compute_rolling_metrics(df)
     window_map = get_platform_window_map(df)
 
@@ -58,7 +59,7 @@ def main():
     print("\nChannel Status:")
     display_cols = [
         "Platform", "Saturation Status", "Is Halo Channel",
-        "Avg Efficiency Score", "Avg ROAS", "Avg Halo Ratio",
+        "Avg TROAS", "Avg ROAS", "Avg Halo Ratio",
     ]
     print(channel_summary[display_cols].to_string(index=False))
     print()
@@ -70,8 +71,7 @@ def main():
     print("\nTier Assignments:")
     disp = [
         "Platform", "Tier", "Saturation Status",
-        "Current Avg Daily Spend (₹)", "Recommended Avg Daily Spend (₹)", "Delta (₹)", "Delta %",
-        "Revenue Opportunity",
+        "Delta %", "Revenue Opportunity",
     ]
     print(df_realloc[[c for c in disp if c in df_realloc.columns]].to_string(index=False))
     print()
@@ -84,6 +84,10 @@ def main():
     print(">> Writing text executive summary...")
     txt_path = write_text_summary(df_realloc, run_ts, window_map)
     print(f"\n   Text saved: {txt_path}\n")
+
+    print(">> Writing HTML report...")
+    html_path = save_html_report(df, channel_summary, df_realloc, run_ts)
+    print(f"   HTML saved: {html_path}\n")
 
     print(f"{'='*60}")
     print("  Done. Open the output folder for your reports.")

@@ -43,10 +43,10 @@ def _write_sheet1_raw(df: pd.DataFrame, writer: pd.ExcelWriter):
     """Sheet 1: Full enriched data with all derived columns."""
     cols = [
         "Platforms", "Date", "Total Sales", "Ads Spend", "Ads Sales", "Promo Spend",
-        "Total Spend", "ROAS", "Efficiency Score", "Halo Sales", "Halo Ratio",
-        "Efficiency vs ROAS Spread", "Ads Sales %", "Impressions",
-        "Rolling Window", "Rolling Eff Score", "Rolling Total Spend",
-        "Eff Score Slope", "Spend Growth Rate", "Stale Data Flag",
+        "Total Spend", "ROAS", "TROAS", "Halo Sales", "Halo Ratio",
+        "TROAS vs ROAS Spread", "Ads Sales %", "Impressions",
+        "Rolling Window", "Rolling TROAS", "Rolling Total Spend",
+        "TROAS Slope", "Spend Growth Rate", "Stale Data Flag",
     ]
     available = [c for c in cols if c in df.columns]
     out = df[available].copy()
@@ -62,10 +62,10 @@ def _write_sheet2_summary(df: pd.DataFrame, writer: pd.ExcelWriter):
     """Sheet 2: One row per channel — current state + tier."""
     cols = [
         "Rank", "Platform", "Tier", "Saturation Status", "Is Halo Channel",
-        "Avg Efficiency Score", "Avg ROAS", "Eff vs ROAS Spread",
+        "Avg TROAS", "Avg ROAS", "TROAS vs ROAS Spread",
         "Avg Halo Ratio", "Avg Ads Sales %",
         "Avg Total Sales (Rs)", "Avg Ads Spend (Rs)", "Avg Total Spend (Rs)", "Avg Impressions",
-        "Latest Eff Slope", "Latest Spend Growth", "Window Used (days)",
+        "Latest TROAS Slope", "Latest Spend Growth", "Window Used (days)",
         "Days Behind", "Stale Data Flag", "Status Reason", "Halo Note",
     ]
     available = [c for c in cols if c in df.columns]
@@ -78,26 +78,26 @@ def _write_sheet2_summary(df: pd.DataFrame, writer: pd.ExcelWriter):
 
 
 def _write_sheet3_rolling(df: pd.DataFrame, writer: pd.ExcelWriter):
-    """Sheet 3: Pivoted rolling Efficiency Score per channel (date × channel)."""
+    """Sheet 3: Pivoted rolling TROAS per channel (date × channel)."""
     pivot = df.pivot_table(
         index="Date",
         columns="Platforms",
-        values="Rolling Eff Score",
+        values="Rolling TROAS",
         aggfunc="first",
     )
     pivot.index = pivot.index.date
     pivot.index.name = "Date"
-    pivot.reset_index().to_excel(writer, sheet_name="3_Rolling_Eff_Trend", index=False)
+    pivot.reset_index().to_excel(writer, sheet_name="3_Rolling_TROAS_Trend", index=False)
 
-    ws = writer.sheets["3_Rolling_Eff_Trend"]
+    ws = writer.sheets["3_Rolling_TROAS_Trend"]
     _autofit(ws)
     _apply_header_style(ws)
 
-    # Also add raw Efficiency Score pivot for reference
+    # Also add raw TROAS pivot for reference
     pivot_raw = df.pivot_table(
         index="Date",
         columns="Platforms",
-        values="Efficiency Score",
+        values="TROAS",
         aggfunc="first",
     )
     pivot_raw.index = pivot_raw.index.date
@@ -106,12 +106,12 @@ def _write_sheet3_rolling(df: pd.DataFrame, writer: pd.ExcelWriter):
     # Write to same sheet below, with a gap
     start_row = len(pivot) + 4
     pivot_raw.reset_index().to_excel(
-        writer, sheet_name="3_Rolling_Eff_Trend", index=False, startrow=start_row
+        writer, sheet_name="3_Rolling_TROAS_Trend", index=False, startrow=start_row
     )
 
     # Label the two sections
-    ws.cell(row=1, column=1).value = "Rolling Efficiency Score (smoothed)"
-    ws.cell(row=start_row + 1, column=1).value = "Daily Efficiency Score (raw)"
+    ws.cell(row=1, column=1).value = "Rolling TROAS (smoothed)"
+    ws.cell(row=start_row + 1, column=1).value = "Daily TROAS (raw)"
 
 
 def _write_sheet4_reallocation(df: pd.DataFrame, writer: pd.ExcelWriter):
@@ -184,7 +184,7 @@ def write_text_summary(
     total_spend_curr = df_reallocation["Current Avg Daily Ads Spend (Rs)"].sum()
     total_spend_rec  = df_reallocation["Recommended Avg Daily Ads Spend (Rs)"].sum()
     total_delta      = total_spend_rec - total_spend_curr
-    portfolio_eff    = df_reallocation["Avg Efficiency Score"].mean()
+    portfolio_troas    = df_reallocation["Avg TROAS"].mean()
 
     lines.append("")
     lines.append("PORTFOLIO OVERVIEW")
@@ -193,7 +193,7 @@ def write_text_summary(
     lines.append(f"  Current daily spend : ₹{total_spend_curr:,.0f}")
     lines.append(f"  Recommended spend   : ₹{total_spend_rec:,.0f}")
     lines.append(f"  Net budget change   : ₹{total_delta:+,.0f} ({total_delta/total_spend_curr:+.1%})")
-    lines.append(f"  Portfolio avg eff.  : {portfolio_eff:.2f}x (Total Sales / Total Spend)")
+    lines.append(f"  Portfolio avg TROAS : {portfolio_troas:.2f}x (Total Sales / Total Spend)")
     lines.append("")
 
     # Rolling windows used
@@ -222,7 +222,7 @@ def write_text_summary(
         lines.append("")
         lines.append(
             f"{tier_badge} {row['Platform']:<15}"
-            f"  Eff: {row['Avg Efficiency Score']:.2f}x  |  ROAS: {row['Avg ROAS']:.2f}x  |  "
+            f"  TROAS: {row['Avg TROAS']:.2f}x  |  ROAS: {row['Avg ROAS']:.2f}x  |  "
             f"Halo: {row['Avg Halo Ratio']:.1%}{stale_note}{halo_note}{opp_note}"
         )
         lines.append(
@@ -274,10 +274,10 @@ def write_text_summary(
     lines.append(f"  Recommended Ads Spend : ₹{tot_rec_spend:,.0f}/day")
     lines.append(f"  Projected Ads Sales   : ₹{tot_proj_ads_sales:,.0f}/day  (Projected ROAS: {tot_proj_ads_sales/tot_rec_spend if tot_rec_spend > 0 else 0:.2f}x)")
     lines.append(f"  Projected Halo Sales  : ₹{tot_proj_halo:,.0f}/day")
-    lines.append(f"  Projected TOTAL Sales : ₹{tot_proj_total_sales:,.0f}/day (Eff: {tot_proj_total_sales/tot_rec_spend if tot_rec_spend > 0 else 0:.2f}x)")
+    lines.append(f"  Projected TOTAL Sales : ₹{tot_proj_total_sales:,.0f}/day (TROAS: {tot_proj_total_sales/tot_rec_spend if tot_rec_spend > 0 else 0:.2f}x)")
     lines.append("")
-    lines.append("  *Note: Projections assume linear scaling (historical Avg ROAS & Eff).")
-    lines.append("   Realistically, marginal efficiency drops slightly as spend increases.")
+    lines.append("  *Note: Projections assume linear scaling (historical Avg ROAS & TROAS).")
+    lines.append("   Realistically, marginal TROAS drops slightly as spend increases.")
     lines.append("")
 
     # ── Caveats ──────────────────────────────────────────────────────────────

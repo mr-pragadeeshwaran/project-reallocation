@@ -1,7 +1,7 @@
 """
 src/saturation.py — Saturation / Headroom detection per channel.
 
-Uses the rolling Efficiency Score slope + spend growth rate computed by efficiency.py.
+Uses the rolling TROAS slope + spend growth rate computed by troas.py.
 Classification:
     SATURATING  — slope significantly negative AND spend is growing
     STABLE      — slope roughly flat
@@ -27,14 +27,14 @@ def classify_channels(df: pd.DataFrame) -> pd.DataFrame:
 
     Parameters
     ----------
-    df : enriched DataFrame from efficiency.compute_rolling_metrics()
+    df : enriched DataFrame from troas.compute_rolling_metrics()
 
     Returns
     -------
     pd.DataFrame — one row per channel
     """
-    # Compute the portfolio-level MAD of Eff Score Slope (all non-NaN values)
-    all_slopes = df["Eff Score Slope"].dropna()
+    # Compute the portfolio-level MAD of TROAS Slope (all non-NaN values)
+    all_slopes = df["TROAS Slope"].dropna()
     slope_mad = _mad(all_slopes)
 
     lookback = config.REALLOCATION_LOOKBACK_DAYS
@@ -49,7 +49,7 @@ def classify_channels(df: pd.DataFrame) -> pd.DataFrame:
         # Use trailing lookback window for current-state metrics
         trail = grp.tail(lookback)
 
-        avg_eff_score     = trail["Efficiency Score"].mean()
+        avg_troas     = trail["TROAS"].mean()
         avg_total_sales   = trail["Total Sales"].mean()
         avg_active_spend  = trail["Active Spend"].mean()
         avg_total_spend   = trail["Total Spend"].mean()   # informational
@@ -59,7 +59,7 @@ def classify_channels(df: pd.DataFrame) -> pd.DataFrame:
         avg_impressions   = trail["Impressions"].mean()
 
         # Latest rolling slope and spend growth
-        latest_slope        = grp["Eff Score Slope"].dropna().iloc[-1] if grp["Eff Score Slope"].dropna().shape[0] > 0 else np.nan
+        latest_slope        = grp["TROAS Slope"].dropna().iloc[-1] if grp["TROAS Slope"].dropna().shape[0] > 0 else np.nan
         latest_spend_growth = grp["Spend Growth Rate"].dropna().iloc[-1] if grp["Spend Growth Rate"].dropna().shape[0] > 0 else np.nan
 
         # ── Saturation classification ────────────────────────────────────────
@@ -80,25 +80,25 @@ def classify_channels(df: pd.DataFrame) -> pd.DataFrame:
             if latest_slope < neg_threshold and spend_growing:
                 status = STATUS_SATURATING
                 status_reason = (
-                    f"Efficiency slope = {latest_slope:.4f} (below -{slope_mad * config.SATURATION_MAD_MULTIPLIER:.4f} MAD threshold) "
+                    f"TROAS slope = {latest_slope:.4f} (below -{slope_mad * config.SATURATION_MAD_MULTIPLIER:.4f} MAD threshold) "
                     f"while spend is up {latest_spend_growth:.1%} — returns diminishing"
                 )
             elif latest_slope < neg_threshold:
                 # Slope negative but spend not growing → natural ebb, not saturation
                 status = STATUS_STABLE
                 status_reason = (
-                    f"Efficiency slope declining ({latest_slope:.4f}) but spend is NOT growing "
+                    f"TROAS slope declining ({latest_slope:.4f}) but spend is NOT growing "
                     f"— likely external/seasonal, not saturation"
                 )
             elif latest_slope > pos_threshold:
                 status = STATUS_HEADROOM
                 status_reason = (
-                    f"Efficiency slope = {latest_slope:.4f} (above +{slope_mad * config.HEADROOM_MAD_MULTIPLIER:.4f} MAD threshold) "
-                    f"— efficiency improving, room to scale"
+                    f"TROAS slope = {latest_slope:.4f} (above +{slope_mad * config.HEADROOM_MAD_MULTIPLIER:.4f} MAD threshold) "
+                    f"— troas improving, room to scale"
                 )
             else:
                 status = STATUS_STABLE
-                status_reason = f"Efficiency slope = {latest_slope:.4f} — within normal variation band"
+                status_reason = f"TROAS slope = {latest_slope:.4f} — within normal variation band"
 
         # ── Halo channel flag ────────────────────────────────────────────────
         is_halo_channel = avg_halo_ratio >= config.HALO_RATIO_THRESHOLD
@@ -114,16 +114,16 @@ def classify_channels(df: pd.DataFrame) -> pd.DataFrame:
             "Status Reason":          status_reason,
             "Is Halo Channel":        is_halo_channel,
             "Halo Note":              halo_note,
-            "Avg Efficiency Score":   round(avg_eff_score, 2)   if not pd.isna(avg_eff_score) else np.nan,
+            "Avg TROAS":   round(avg_troas, 2)   if not pd.isna(avg_troas) else np.nan,
             "Avg ROAS":               round(avg_roas, 2)         if not pd.isna(avg_roas) else np.nan,
-            "Eff vs ROAS Spread":     round(avg_eff_score - avg_roas, 2) if not pd.isna(avg_eff_score) and not pd.isna(avg_roas) else np.nan,
+            "TROAS vs ROAS Spread":     round(avg_troas - avg_roas, 2) if not pd.isna(avg_troas) and not pd.isna(avg_roas) else np.nan,
             "Avg Total Sales (Rs)":   round(avg_total_sales)     if not pd.isna(avg_total_sales) else np.nan,
             "Avg Ads Spend (Rs)":     round(avg_active_spend)    if not pd.isna(avg_active_spend) else np.nan,
             "Avg Total Spend (Rs)":   round(avg_total_spend)     if not pd.isna(avg_total_spend) else np.nan,
             "Avg Halo Ratio":         round(avg_halo_ratio, 3)  if not pd.isna(avg_halo_ratio) else np.nan,
             "Avg Ads Sales %":        round(avg_ads_sales_pct, 3) if not pd.isna(avg_ads_sales_pct) else np.nan,
             "Avg Impressions":        round(avg_impressions)    if not pd.isna(avg_impressions) else np.nan,
-            "Latest Eff Slope":       round(latest_slope, 5)    if not pd.isna(latest_slope) else np.nan,
+            "Latest TROAS Slope":       round(latest_slope, 5)    if not pd.isna(latest_slope) else np.nan,
             "Latest Spend Growth":    round(latest_spend_growth, 4) if not pd.isna(latest_spend_growth) else np.nan,
             "Window Used (days)":     int(grp["Rolling Window"].iloc[0]) if "Rolling Window" in grp.columns else np.nan,
             "Stale Data Flag":        days_behind > config.DATA_FRESHNESS_WARNING_DAYS,

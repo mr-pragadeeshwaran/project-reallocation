@@ -1,5 +1,5 @@
 """
-src/efficiency.py — Rolling Efficiency Score computation and window auto-selection.
+src/troas.py — Rolling TROAS computation and window auto-selection.
 """
 
 import pandas as pd
@@ -9,7 +9,7 @@ import config
 
 def auto_select_window(series: pd.Series) -> int:
     """
-    Auto-select rolling window length based on Efficiency Score volatility.
+    Auto-select rolling window length based on TROAS volatility.
 
     Logic:
         CV (coefficient of variation) = std / mean
@@ -28,15 +28,15 @@ def auto_select_window(series: pd.Series) -> int:
 
 def compute_rolling_metrics(df: pd.DataFrame) -> pd.DataFrame:
     """
-    For each platform, compute rolling Efficiency Score, spend, and slopes.
+    For each platform, compute rolling TROAS, spend, and slopes.
 
     Adds columns (per-platform rolling):
         Rolling Window          — window length used for this platform
-        Rolling Eff Score       — rolling mean Efficiency Score
+        Rolling TROAS       — rolling mean TROAS
         Rolling Total Spend     — rolling mean Total Spend
         Rolling Total Sales     — rolling mean Total Sales
         Rolling Impressions     — rolling mean Impressions
-        Eff Score Slope         — linear slope of Efficiency Score over window
+        TROAS Slope         — linear slope of TROAS over window
         Spend Slope             — linear slope of Total Spend over window
         Spend Growth Rate       — (last - first) / first over window
     """
@@ -50,22 +50,22 @@ def compute_rolling_metrics(df: pd.DataFrame) -> pd.DataFrame:
         if override is not None:
             window = int(override)
         else:
-            window = auto_select_window(grp["Efficiency Score"].dropna())
+            window = auto_select_window(grp["TROAS"].dropna())
 
         grp["Rolling Window"] = window
 
         # Rolling means
         for col, alias in [
-            ("Efficiency Score", "Rolling Eff Score"),
+            ("TROAS", "Rolling TROAS"),
             ("Active Spend",     "Rolling Active Spend"),
             ("Total Sales",      "Rolling Total Sales"),
             ("Impressions",      "Rolling Impressions"),
         ]:
             grp[alias] = grp[col].rolling(window, min_periods=max(3, window // 2)).mean()
 
-        # Rolling slope of Efficiency Score (linear regression over window)
-        eff_slopes = _rolling_slope(grp["Efficiency Score"], window)
-        grp["Eff Score Slope"] = eff_slopes
+        # Rolling slope of TROAS (linear regression over window)
+        troas_slopes = _rolling_slope(grp["TROAS"], window)
+        grp["TROAS Slope"] = troas_slopes
 
         # Rolling slope of Active Spend
         spend_slopes = _rolling_slope(grp["Active Spend"].fillna(0), window)

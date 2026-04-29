@@ -7,7 +7,7 @@
 ## Table of Contents
 
 1. [What This Engine Does](#1-what-this-engine-does)
-2. [Efficiency Score - The Core Metric](#2-efficiency-score---the-core-metric)
+2. [TROAS - The Core Metric](#2-troas-score---the-core-metric)
 3. [Saturation Detection](#3-saturation-detection)
 4. [Reallocation Math - Step by Step](#4-reallocation-math---step-by-step)
 5. [Projections - What Happens After](#5-projections---what-happens-after)
@@ -57,17 +57,17 @@ but happened because of your ad.
 
 ---
 
-## 2. Efficiency Score - The Core Metric
+## 2. TROAS - The Core Metric
 
 ### Formula
 
 ```
-Efficiency Score = Total Sales / Ads Spend
+TROAS = Total Sales / Ads Spend
 ```
 
 This is different from ROAS:
 - **ROAS** = Ads Sales / Ads Spend (only counts ad-attributed clicks)
-- **Efficiency Score** = Total Sales / Ads Spend (counts ALL sales including organic halo)
+- **TROAS** = Total Sales / Ads Spend (counts ALL sales including organic halo)
 
 ### Why ROAS Misleads You
 
@@ -76,7 +76,7 @@ If you only looked at ROAS, you would give Zepto more budget.
 
 But look at what actually happens per Rs 1 of Ads Spend:
 
-| Channel   | Ads Spend | Total Sales | **Efficiency** | ROAS  |
+| Channel   | Ads Spend | Total Sales | **TROAS** | ROAS  |
 |-----------|-----------|-------------|----------------|-------|
 | Amazon    | Rs 73,430 | Rs 6,15,317 | **8.38x**      | 2.09x |
 | BigBasket | Rs 79,524 | Rs 6,60,061 | **8.30x**      | 2.94x |
@@ -85,13 +85,13 @@ But look at what actually happens per Rs 1 of Ads Spend:
 Amazon generates Rs 8.38 in Total Sales for every Rs 1 of Ads Spend.
 Zepto generates only Rs 5.59. Amazon is the better channel even though its ROAS looks weaker.
 
-### Efficiency Score Chart
+### TROAS Chart
 
 ```mermaid
 xychart-beta horizontal
-    title "Efficiency Score per Channel (Total Sales / Ads Spend)"
+    title "TROAS per Channel (Total Sales / Ads Spend)"
     x-axis ["Swiggy", "BlinkIT", "Zepto", "BigBasket", "Amazon"]
-    y-axis "Efficiency Score (x)" 0 --> 10
+    y-axis "TROAS (x)" 0 --> 10
     bar [4.21, 4.42, 5.59, 8.30, 8.38]
 ```
 
@@ -105,8 +105,8 @@ xychart-beta horizontal
     bar [1.60, 1.87, 2.09, 2.94, 3.67]
 ```
 
-The ROAS ranking is the **complete opposite** of the Efficiency ranking.
-ROAS says invest in Zepto. Efficiency says invest in Amazon/BigBasket.
+The ROAS ranking is the **complete opposite** of the TROAS ranking.
+ROAS says invest in Zepto. TROAS says invest in Amazon/BigBasket.
 
 ### Halo Sales Breakdown
 
@@ -126,7 +126,7 @@ It computes a rolling average over an auto-selected window:
 
 ```
 Window selection logic:
-  CV (Coefficient of Variation) = Standard Deviation / Mean of daily Efficiency Score
+  CV (Coefficient of Variation) = Standard Deviation / Mean of daily TROAS
 
   High CV (volatile) --> Short window (7 days)  -- react quickly to changes
   Low  CV (stable)   --> Long window  (30 days) -- do not overfit to noise
@@ -136,7 +136,7 @@ Window selection logic:
 
 | Channel   | Window | Why |
 |-----------|--------|-----|
-| Amazon    | 20 days | Moderately stable efficiency |
+| Amazon    | 20 days | Moderately stable troas |
 | BigBasket | 7 days  | High volatility - promos cause big swings |
 | BlinkIT   | 25 days | Very stable spend pattern |
 | Swiggy    | 26 days | Very stable |
@@ -148,16 +148,16 @@ Window selection logic:
 
 ### The Concept
 
-A channel is **SATURATING** when you spend MORE but get LESS efficiency per rupee.
-A channel has **HEADROOM** when efficiency holds steady or improves as spend grows.
+A channel is **SATURATING** when you spend MORE but get LESS troas per rupee.
+A channel has **HEADROOM** when troas holds steady or improves as spend grows.
 
 ### How It Is Detected
 
-The engine computes the **rolling slope** of the Efficiency Score:
+The engine computes the **rolling slope** of the TROAS:
 
 ```
-Slope > 0 = Efficiency IMPROVING --> HEADROOM
-Slope ~ 0 = Efficiency flat      --> STABLE
+Slope > 0 = TROAS IMPROVING --> HEADROOM
+Slope ~ 0 = TROAS flat      --> STABLE
 Slope < 0 + Spend growing        --> SATURATING
 Data > 30 days old               --> STALE
 ```
@@ -170,7 +170,7 @@ so the threshold adapts to your specific data - not a fixed arbitrary number.
 BlinkIT spends Rs 3.21L/day - the highest of all channels.
 
 ```
-BlinkIT Efficiency Score trend (approximate weekly):
+BlinkIT TROAS trend (approximate weekly):
 
 Week 1  (Jan) : 4.8x  |============================|
 Week 5  (Feb) : 4.6x  |==========================|
@@ -186,7 +186,7 @@ You are showing ads to everyone who will buy, and extra budget means wasted impr
 ### Real Example: Amazon (STABLE)
 
 ```
-Amazon Efficiency Score trend (approximate weekly):
+Amazon TROAS trend (approximate weekly):
 
 Week 1  (Jan) : 8.3x  |================================================|
 Week 5  (Feb) : 8.4x  |=================================================|
@@ -198,10 +198,10 @@ Direction: Flat / slightly positive = STABLE -- safe to increase spend
 
 ### All Channels - Final Classification
 
-| Channel   | Efficiency Trend | Spend Trend | Status        | Implication |
+| Channel   | TROAS Trend | Spend Trend | Status        | Implication |
 |-----------|-----------------|-------------|---------------|-------------|
 | Amazon    | Flat/Positive   | Stable      | **STABLE**    | Safe to increase |
-| BigBasket | Declining       | High        | **SATURATING**| High efficiency but trim if possible |
+| BigBasket | Declining       | High        | **SATURATING**| High troas but trim if possible |
 | BlinkIT   | Declining       | Very High   | **SATURATING**| Over-invested - reduce |
 | Swiggy    | Flat            | Stable      | **STABLE**    | Safe to hold or increase |
 | Zepto     | Declining       | Growing     | **SATURATING**| Spending more, getting less |
@@ -283,9 +283,9 @@ BlinkIT's floor is Rs 1.83L because the data shows halo sales exist even at that
 ### Step B: Compute Allocation Weights
 
 ```
-Allocation Weight = Efficiency Score x Saturation Multiplier
+Allocation Weight = TROAS x Saturation Multiplier
 
-Channel     Eff Score   Status        Multiplier   Weight
+Channel     TROAS   Status        Multiplier   Weight
 ---------   ---------   -----------   ----------   ------
 Amazon         8.38x    STABLE           1.00x      8.38
 BigBasket      8.30x    SATURATING       0.60x      4.98
@@ -300,7 +300,7 @@ Total Weight = 8.38 + 4.98 + 3.35 + 2.65 + 4.21 = 23.57
 
 ```mermaid
 xychart-beta horizontal
-    title "Allocation Weight = Efficiency Score x Saturation Multiplier"
+    title "Allocation Weight = TROAS x Saturation Multiplier"
     x-axis ["BlinkIT", "Swiggy", "Zepto", "BigBasket", "Amazon"]
     y-axis "Allocation Weight" 0 --> 10
     bar [2.65, 4.21, 3.35, 4.98, 8.38]
@@ -430,16 +430,16 @@ That freed money funded increases on Amazon, BigBasket, and Swiggy.
 ### Projection Formula
 
 ```
-Projected Total Sales = Recommended Ads Spend x Avg Efficiency Score
+Projected Total Sales = Recommended Ads Spend x Avg TROAS
 Projected Ads Sales   = Recommended Ads Spend x Avg ROAS
 Projected Halo Sales  = Projected Total Sales - Projected Ads Sales
 ```
 
-This assumes linear scaling. As spend increases, marginal efficiency may drop slightly for saturating channels.
+This assumes linear scaling. As spend increases, marginal troas may drop slightly for saturating channels.
 
 ### Channel-by-Channel
 
-| Channel   | Rec Spend/day | Eff Score | Proj Total Sales | Proj Ads Sales | Proj ROAS |
+| Channel   | Rec Spend/day | TROAS | Proj Total Sales | Proj Ads Sales | Proj ROAS |
 |-----------|--------------|-----------|-----------------|----------------|-----------|
 | Amazon    | Rs 1,18,734  | 8.38x     | Rs 9,95,191     | Rs 2,48,154    | 2.09x     |
 | BigBasket | Rs 1,28,587  | 8.73x     | Rs 11,22,461    | Rs 3,78,046    | 2.94x     |
@@ -456,7 +456,7 @@ This assumes linear scaling. As spend increases, marginal efficiency may drop sl
 | Projected Halo Sales | Rs 23,77,091   | Rs 31,82,828    | +Rs 8,05,737 (+34%) |
 | Projected TOTAL Sales| Rs 39,20,975   | Rs 51,66,302    | +Rs 12,45,327 (+32%) |
 | Portfolio ROAS       | 2.11x          | 2.20x           | +0.09x |
-| Portfolio Efficiency | 5.36x          | 5.74x           | +0.38x |
+| Portfolio TROAS | 5.36x          | 5.74x           | +0.38x |
 
 ### Projected Total Sales Chart
 
@@ -525,7 +525,7 @@ TARGET_DAILY_BUDGET = 900_000   # Rs 9 lakh per day
 SPEND_METRIC = "Ads Spend"   # Options: "Ads Spend" or "Total Spend"
 ```
 
-| Value | Efficiency denominator | When to use |
+| Value | TROAS denominator | When to use |
 |-------|----------------------|-------------|
 | `"Ads Spend"` | Only Ads Spend | When Promo budget is separate from your decision |
 | `"Total Spend"` | Ads + Promo | When you control both levers together |
@@ -582,7 +582,7 @@ To move faster: set to `0.50`. To be conservative: set to `0.20`.
 MAX_CHANNEL_SHARE = 0.55   # no channel gets more than 55% of total budget
 ```
 
-Prevents one channel from absorbing everything even if it dominates on efficiency.
+Prevents one channel from absorbing everything even if it dominates on troas.
 
 ### Halo Channel Threshold
 
@@ -605,18 +605,18 @@ Channels above this get a data-driven floor and are never cut to zero.
 REVENUE_OPPORTUNITY_MULTIPLIER = 1.40
 ```
 
-If a TOP-tier channel efficiency is 40% above portfolio average, the engine flags it as a
+If a TOP-tier channel troas is 40% above portfolio average, the engine flags it as a
 REVENUE OPPORTUNITY - meaning additional NEW budget beyond Rs 9L would generate exceptional returns.
 
 ```
-Portfolio avg efficiency = 6.34x
+Portfolio avg troas = 6.34x
 Threshold = 6.34 x 1.40 = 8.88x
 
 Amazon    = 8.38x  (just below 8.88x, no flag yet)
 BigBasket = 8.73x  (just below 8.88x, no flag yet)
 ```
 
-If Amazon or BigBasket efficiency reaches 8.88x+, the flag fires - meaning you should
+If Amazon or BigBasket troas reaches 8.88x+, the flag fires - meaning you should
 ask for MORE budget, not just reallocate the current Rs 9L.
 
 ---
